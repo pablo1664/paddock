@@ -333,6 +333,8 @@ export interface PaddockConfig {
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
+  /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
+  homeAfterMinutes?: number
   /** Schedules and modes made on the wall; on when absent. */
   automations?: AutomationsConfig
   home: {

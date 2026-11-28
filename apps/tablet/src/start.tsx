@@ -4,7 +4,7 @@ import { App } from './App'
 import { config } from './config'
 import { isDesktop, startDesktop } from './desktop'
 import { startConnection } from './stores/connection.store'
-import { watchIdle } from './stores/ui.store'
+import { watchHome, watchIdle } from './stores/ui.store'
 // Data sources that start with the connection
 import './stores/agenda.store'
 import './stores/weather.store'
@@ -20,7 +20,10 @@ export function start() {
   startConnection()
   startDesktop()
   // The screensaver protects a wall tablet that stays on; a computer has its own
-  if (!isDesktop) watchIdle(config.idleMinutes)
+  if (!isDesktop) {
+    watchIdle(config.idleMinutes)
+    watchHome(config.homeAfterMinutes)
+  }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

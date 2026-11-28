@@ -54,6 +54,7 @@ const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 const SHAPE: Shape = {
   locale: choice('fr', 'en'),
   idleMinutes: num,
+  homeAfterMinutes: opt(num),
   automations: opt(obj({ enabled: bool })),
   home: obj({
     summary: opt(ent()),
