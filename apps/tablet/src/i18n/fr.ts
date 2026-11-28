@@ -136,6 +136,8 @@ export const fr = {
   'gate.closedDetail': 'Garage fermé',
   'gate.sent': 'Commande envoyée',
   'gate.wait': 'Patientez…',
+  'gate.confirmOpen': "Appuyer encore pour ouvrir",
+  'gate.tapToClose': "appuyer pour fermer",
   'gate.doOpen': 'Ouvrir',
   'gate.doClose': 'Fermer',
 
@@ -273,7 +275,7 @@ export const fr = {
   'energy.tempo.blue': "Bleu",
   'energy.tempo.white': "Blanc",
   'energy.tempo.red': "Rouge",
-  'energy.tempo.unknown': "Pas encore connu",
+  'energy.tempo.unknown': "À venir",
   'energy.tempo.left.blue': "{n} bleu|{n} bleus",
   'energy.tempo.left.white': "{n} blanc|{n} blancs",
   'energy.tempo.left.red': "{n} rouge|{n} rouges",

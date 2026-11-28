@@ -137,6 +137,8 @@ export const en: Record<MessageKey, string> = {
   'gate.closedDetail': 'Closed',
   'gate.sent': 'Command sent',
   'gate.wait': 'Please wait…',
+  'gate.confirmOpen': "Press again to open",
+  'gate.tapToClose': "press to close",
   'gate.doOpen': 'Open',
   'gate.doClose': 'Close',
 
@@ -274,7 +276,7 @@ export const en: Record<MessageKey, string> = {
   'energy.tempo.blue': "Blue",
   'energy.tempo.white': "White",
   'energy.tempo.red': "Red",
-  'energy.tempo.unknown': "Not known yet",
+  'energy.tempo.unknown': "Not yet known",
   'energy.tempo.left.blue': "{n} blue",
   'energy.tempo.left.white': "{n} white",
   'energy.tempo.left.red': "{n} red",

@@ -1,0 +1,63 @@
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.day {
+  border-radius: 16px;
+  padding: 8px 10px 8px 14px;
+  display: flex;
+  flex-direction: column;
+  background: var(--pd-surface);
+  /* tone of the day: the swatch on the left */
+  box-shadow: inset 5px 0 0 var(--tone);
+  min-width: 0;
+}
+
+.caption {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+.label {
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blue {
+  --tone: var(--pd-blue);
+}
+
+.white {
+  --tone: var(--pd-text);
+}
+
+.red {
+  --tone: var(--pd-coral);
+}
+
+.unknown {
+  --tone: var(--pd-track);
+}
+
+.unknown .label {
+  color: var(--pd-text-3);
+  font-size: 15px;
+}

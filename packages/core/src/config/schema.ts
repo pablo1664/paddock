@@ -66,6 +66,11 @@ export interface GateConfig {
   name: string
   /** Show an alert when open longer than this (minutes). */
   alertAfterMinutes: number
+  /**
+   * 'card' (default): a big card next to the thermostat. 'quick': a button in the row of quick actions;
+   * opening then takes a second press, closing one.
+   */
+  place?: 'card' | 'quick'
 }
 
 export interface CinemaConfig {
@@ -369,5 +374,7 @@ export interface PaddockConfig {
     outdoorHumidity?: string
     indoor: IndoorSensorConfig[]
     pool?: string
+    /** true: today's and tomorrow's Tempo colours under the indoor temperatures (needs `energy.tempo`). */
+    tempo?: boolean
   }
 }

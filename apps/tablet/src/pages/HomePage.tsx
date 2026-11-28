@@ -7,14 +7,17 @@ import { ThermostatWidget } from '../widgets/ThermostatWidget'
 import { config } from '../config'
 import styles from './HomePage.module.css'
 
+/** The gate gets the big card next to the thermostat, unless it lives among the quick actions. */
+const gateCard = !!config.home.gate && config.home.gate.place !== 'quick'
+
 export function HomePage() {
   return (
     <div className={styles.page}>
       <AlertsWidget />
       <SummaryWidget />
-      <div className={styles.main}>
-        {config.home.climate ? <ThermostatWidget /> : <HomeHeatingWidget />}
-        <GateWidget />
+      <div className={gateCard ? styles.main : `${styles.main} ${styles.single}`}>
+        {config.home.climate ? <ThermostatWidget /> : <HomeHeatingWidget wide={!gateCard} />}
+        {gateCard && <GateWidget />}
       </div>
       <div className={styles.quick}>
         <QuickActionsWidget />

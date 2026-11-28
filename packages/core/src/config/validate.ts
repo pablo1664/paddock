@@ -59,7 +59,7 @@ const SHAPE: Shape = {
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
-    gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num })),
+    gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num, place: opt(choice('card', 'quick')) })),
     cinema: opt(
       obj({
         toggle: ent('input_boolean'),
@@ -210,6 +210,7 @@ const SHAPE: Shape = {
     outdoorHumidity: opt(ent('sensor')),
     indoor: list(obj({ label: str, icon: str, tone: choice('accent', 'blue'), temperature: ent('sensor'), humidity: opt(ent('sensor')) })),
     pool: opt(ent('sensor')),
+    tempo: opt(bool),
   }),
 }
 

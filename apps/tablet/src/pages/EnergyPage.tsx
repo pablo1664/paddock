@@ -1,31 +1,13 @@
 import { useEffect } from 'react'
-import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, TempoCard, useTween, type TempoDay, type TempoTone } from '@paddock/ui'
-import { chartPaths, numericState, sumKwh, tempoDays, type TempoColor } from '@paddock/core'
-import { useShallow } from 'zustand/react/shallow'
+import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
+import { chartPaths, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
 import { refreshEnergy, useEnergy } from '../stores/energy.store'
-import { useEntity, useHass } from '../stores/hass.store'
+import { useEntity } from '../stores/hass.store'
+import { TempoCardWidget } from '../widgets/TempoWidgets'
 import styles from './EnergyPage.module.css'
-
-const tone = (c: TempoColor | null): TempoTone => c ?? 'unknown'
-const colorName = (c: TempoColor | null) => t(c ? `energy.tempo.${c}` : 'energy.tempo.unknown')
-
-/** Today's and tomorrow's Tempo colour, and the days left in the season. */
-function TempoWidget() {
-  const cfg = config.energy!.tempo!
-  const ids = [cfg.today, cfg.tomorrow, cfg.remaining?.blue, cfg.remaining?.white, cfg.remaining?.red]
-  const found = useHass(useShallow((s) => ids.map((id) => (id ? s.entities[id] : undefined))))
-  const entities = Object.fromEntries(found.filter((e) => !!e).map((e) => [e!.entity_id, e!]))
-  const days = tempoDays(entities, cfg)
-  const today: TempoDay = { caption: t('energy.tempo.today'), label: colorName(days.today), tone: tone(days.today) }
-  const tomorrow: TempoDay | undefined = cfg.tomorrow ? { caption: t('energy.tempo.tomorrow'), label: colorName(days.tomorrow), tone: tone(days.tomorrow) } : undefined
-  const remaining = (['red', 'white', 'blue'] as const)
-    .filter((c) => days.remaining[c] !== undefined)
-    .map((c) => ({ tone: c as TempoTone, label: t(`energy.tempo.left.${c}`, { n: days.remaining[c]! }) }))
-  return <TempoCard title={t('energy.tempo.title')} today={today} tomorrow={tomorrow} remaining={remaining} />
-}
 
 /** Live power in kW (or kVA), from a sensor in W, kW or VA. */
 function livePower(value: number | null, unit: string | undefined): { value: number; unit: string } | null {
@@ -75,7 +57,7 @@ export function EnergyPage() {
   )
   const tempo = cfg.tempo && (
     <div className={styles.wide}>
-      <TempoWidget />
+      <TempoCardWidget />
     </div>
   )
   // A home with solar or a battery keeps its top row; Tempo and gas then get a row of their own

@@ -7,9 +7,14 @@ import { AgendaWidget } from '../widgets/AgendaWidget'
 import { ClockWidget } from '../widgets/ClockWidget'
 import { IndoorWidget, PoolWidget } from '../widgets/IndoorWidget'
 import { MiniPlayerWidget } from '../widgets/MiniPlayerWidget'
+import { TempoStripWidget } from '../widgets/TempoWidgets'
+import { config } from '../config'
 import { WeatherWidget } from '../widgets/WeatherWidget'
 
 export const SIDEBAR_WIDTH = 280
+
+/** Tempo colours in the panel: asked for with `sidebar.tempo`, and only with an `energy.tempo` to read them from. */
+const SHOW_TEMPO = !!config.sidebar.tempo && !!config.energy?.tempo
 
 export function Sidebar() {
   const view = useUi((s) => s.view)
@@ -27,6 +32,12 @@ export function Sidebar() {
       <Divider space={[6, 6]} />
       <IndoorWidget />
       {view !== 'outdoor' && <PoolWidget />}
+      {SHOW_TEMPO && (
+        <>
+          <Divider space={[14, 12]} />
+          <TempoStripWidget />
+        </>
+      )}
       <Divider space={[18, 16]} />
       <AgendaWidget compact={showPlayer} />
       <PanelFooter>

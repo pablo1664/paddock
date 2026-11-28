@@ -13,6 +13,7 @@ home:
     entity: cover.garage_door
     name: Garage door
     alertAfterMinutes: 10
+    place: card
   cinema:
     toggle: input_boolean.cinema_mode
     dimLights:
@@ -286,3 +287,4 @@ sidebar:
       temperature: sensor.office_temperature
       humidity: sensor.office_humidity
   pool: sensor.pool_temperature
+  tempo: true

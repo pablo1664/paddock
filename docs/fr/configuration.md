@@ -29,6 +29,7 @@
 | `home.gate.entity` | bloc facultatif | Entité `cover` du portail ou de la porte de garage. |
 | `home.gate.name` | | Titre de la tuile. |
 | `home.gate.alertAfterMinutes` | | Une alerte apparaît s'il reste ouvert plus longtemps. |
+| `home.gate.place` | facultatif | `card` (par défaut) : grande carte à côté du thermostat. `quick` : un bouton parmi les actions rapides, en bas de l'accueil ; l'ouverture demande alors un second appui dans les 4 s, la fermeture un seul. |
 | `home.alerts.batteries` | obligatoire | Liste de capteurs de batterie (%). Peut être vide : `[]`. |
 | `home.alerts.batteryLow` | obligatoire | Niveau (%) sous lequel une batterie est signalée. |
 | `home.alerts.vigilance`, `nextRain` | facultatif | Capteurs Météo-France. |
@@ -69,6 +70,7 @@
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | facultatif | Capteurs qui remplacent les valeurs de l'entité météo. |
 | `sidebar.indoor[]` | obligatoire, peut être vide | Jusqu'à deux pièces : `label`, `icon`, `tone` (`accent` ou `blue`), `temperature`, `humidity` facultatif. |
 | `sidebar.pool` | facultatif | Capteur de température de la piscine. |
+| `sidebar.tempo` | facultatif | `true` : couleurs Tempo du jour et du lendemain sous les températures intérieures (il faut `energy.tempo`). |
 
 ## cameras — les caméras (bloc facultatif)
 

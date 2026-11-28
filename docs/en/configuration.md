@@ -29,6 +29,7 @@
 | `home.gate.entity` | optional block | `cover` entity of the gate or garage door. |
 | `home.gate.name` | | Title of the tile. |
 | `home.gate.alertAfterMinutes` | | An alert appears when it stays open longer than this. |
+| `home.gate.place` | optional | `card` (default): a big card next to the thermostat. `quick`: a button among the quick actions at the bottom of the Home page; opening then takes a second press within 4 s, closing one. |
 | `home.alerts.batteries` | required | List of battery sensors (%). May be empty: `[]`. |
 | `home.alerts.batteryLow` | required | Level (%) under which a battery is reported. |
 | `home.alerts.vigilance`, `nextRain` | optional | Météo-France sensors. |
@@ -69,6 +70,7 @@
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | optional | Sensors that replace the weather entity's values. |
 | `sidebar.indoor[]` | required, may be empty | Up to two rooms: `label`, `icon`, `tone` (`accent` or `blue`), `temperature`, optional `humidity`. |
 | `sidebar.pool` | optional | Pool temperature sensor. |
+| `sidebar.tempo` | optional | `true`: today's and tomorrow's Tempo colours under the indoor temperatures (needs `energy.tempo`). |
 
 ## cameras (optional block)
 

@@ -15,7 +15,7 @@ export const config: PaddockConfig = {
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },
-    gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10 },
+    gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10, place: 'card' },
     cinema: {
       toggle: 'input_boolean.cinema_mode',
       dimLights: ['living', 'tv'],
@@ -173,5 +173,7 @@ export const config: PaddockConfig = {
       { label: 'Office', icon: 'desk', tone: 'blue', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity' },
     ],
     pool: 'sensor.pool_temperature',
+    // Tempo colours of today and tomorrow, from energy.tempo
+    tempo: true,
   },
 }
