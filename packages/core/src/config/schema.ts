@@ -331,7 +331,7 @@ export interface AutomationsConfig {
 
 export interface PaddockConfig {
   locale: 'fr' | 'en'
-  /** Minutes without a touch before the screensaver. */
+  /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
   /** Schedules and modes made on the wall; on when absent. */
   automations?: AutomationsConfig

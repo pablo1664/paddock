@@ -14,7 +14,7 @@
 | Setting | | |
 |---|---|---|
 | `locale` | required | `en` or `fr`: language of the interface. |
-| `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). |
+| `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). `0`: never a screensaver, the page shown stays (the clock button still opens it on demand). |
 | `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.5.0 or later. Default: on. |
 
 ## home — the home page

@@ -40,8 +40,9 @@ export const useUi = create<UiState>()((set) => ({
   touched: () => set({ lastTouch: Date.now() }),
 }))
 
-/** Screensaver after `idleMinutes` without a touch. */
+/** Screensaver after `idleMinutes` without a touch; 0 = never (the screen stays on the page shown). */
 export function watchIdle(idleMinutes: number) {
+  if (!(idleMinutes > 0)) return
   setInterval(() => {
     const { saver, lastTouch } = useUi.getState()
     if (!saver && Date.now() - lastTouch > idleMinutes * 60e3) useUi.setState({ saver: true })
