@@ -26,6 +26,31 @@
   gap: 12px;
 }
 
+.open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+
+.open > :last-child:not(.name) {
+  flex: none;
+  color: var(--pd-text-3);
+}
+
+.open:disabled {
+  cursor: default;
+}
+
+.open:not(:disabled):active {
+  transform: scale(0.97);
+}
+
 .iconCircle {
   flex: none;
   width: 44px;

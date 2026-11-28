@@ -294,6 +294,16 @@ export interface HeatingZoneConfig {
   /** true: shows the setpoint without − / + nor power button, when your automations set it. */
   readOnly?: boolean
   /**
+   * Modes offered in the room's panel (a press on the tile opens it), among the thermostat's own
+   * (off, heat, cool, auto, dry, fan_only, heat_cool). Default: all of them.
+   */
+  modes?: string[]
+  /**
+   * Fan speeds offered in the panel, in this order, with their shown names, e.g. `{ quiet: '1', low: '2' }`
+   * (a pellet stove's power). Default: all the thermostat's fan modes, as it names them.
+   */
+  fanModes?: Record<string, string>
+  /**
    * true: also on the Home page, in place of the thermostat when `home.climate` is not set (up to 4 rooms).
    * When no room says so, the first rooms are shown.
    */

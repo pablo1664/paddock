@@ -104,6 +104,15 @@ heating:
       entity: climate.office
       temperature: sensor.office_temperature
       humidity: sensor.office_humidity
+      modes:
+        - "off"
+        - heat
+        - cool
+        - fan_only
+      fanModes:
+        low: Low
+        medium: Medium
+        high: High
     - name: Bedroom
       icon: bed
       entity: climate.bedroom_radiator

@@ -68,7 +68,16 @@ export const config: PaddockConfig = {
     zones: [
       // The stove's own probe sits next to it: the room's sensor is shown instead, and its setpoint is left to Home Assistant
       { name: 'Living room', icon: 'fireplace', entity: 'climate.stove', temperature: 'sensor.living_room_temperature', readOnly: true },
-      { name: 'Office', icon: 'desk', entity: 'climate.office', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity' },
+      {
+        name: 'Office',
+        icon: 'desk',
+        entity: 'climate.office',
+        temperature: 'sensor.office_temperature',
+        humidity: 'sensor.office_humidity',
+        // An air conditioner: a press on the tile opens its modes and fan speeds
+        modes: ['off', 'heat', 'cool', 'fan_only'],
+        fanModes: { low: 'Low', medium: 'Medium', high: 'High' },
+      },
       { name: 'Bedroom', icon: 'bed', entity: 'climate.bedroom_radiator' },
       { name: 'Attic', icon: 'roofing', temperature: 'sensor.attic_temperature' },
     ],

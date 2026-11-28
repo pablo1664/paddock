@@ -1,6 +1,8 @@
 import { useShallow } from 'zustand/react/shallow'
 import {
   actionCall,
+  fanModeCall,
+  hvacModeCall,
   modeCall,
   steppedSetpoint,
   temperatureCall,
@@ -32,8 +34,18 @@ export function useHeatingZones(zones: HeatingZoneConfig[]): HeatingZone[] {
     const [climate, temperature, humidity, setpoint] = found.slice(i * 4, i * 4 + 4) as (HassEntity | undefined)[]
     const zone = toZone(cfg, { climate, temperature, humidity, setpoint })
     const target = cfg.entity ? (holds[`target:${cfg.entity}`] as number | undefined) : undefined
-    const off = cfg.entity ? (holds[`off:${cfg.entity}`] as boolean | undefined) : undefined
-    return { ...zone, target: target ?? zone.target, off: off ?? zone.off, heating: (off ?? zone.off) ? false : zone.heating }
+    const mode = cfg.entity ? (holds[`hvac:${cfg.entity}`] as string | undefined) : undefined
+    const fan = cfg.entity ? (holds[`fan:${cfg.entity}`] as string | undefined) : undefined
+    // a mode chosen in the panel also says whether it is on
+    const off = cfg.entity ? ((holds[`off:${cfg.entity}`] as boolean | undefined) ?? (mode !== undefined ? mode === 'off' : undefined)) : undefined
+    return {
+      ...zone,
+      target: target ?? zone.target,
+      off: off ?? zone.off,
+      heating: (off ?? zone.off) ? false : zone.heating,
+      mode: mode ?? zone.mode,
+      fanMode: fan ?? zone.fanMode,
+    }
   })
 }
 
@@ -71,6 +83,18 @@ export const heating = {
     if (!cfg.entity || !zone.switchable) return
     held.hold(`off:${cfg.entity}`, !zone.off, 4000)
     ha.call(zonePowerCall(cfg.entity, zone.off, ha.entities[cfg.entity]?.attributes.hvac_modes))
+  },
+  /** Mode chosen in the room's panel (heat, cool, off…). */
+  setMode(cfg: HeatingZoneConfig, zone: HeatingZone, mode: string) {
+    if (!cfg.entity || !zone.adjustable || mode === zone.mode) return
+    held.hold(`hvac:${cfg.entity}`, mode, 4000)
+    ha.call(hvacModeCall(cfg.entity, mode))
+  },
+  /** Fan speed (a pellet stove's power). */
+  setFan(cfg: HeatingZoneConfig, zone: HeatingZone, fan: string) {
+    if (!cfg.entity || !zone.adjustable || fan === zone.fanMode) return
+    held.hold(`fan:${cfg.entity}`, fan, 4000)
+    ha.call(fanModeCall(cfg.entity, fan))
   },
   press(cfg: HeatingActionConfig, action: HeatingAction) {
     const call = actionCall(cfg, action)

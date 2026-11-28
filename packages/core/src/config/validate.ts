@@ -155,6 +155,8 @@ const SHAPE: Shape = {
           humidity: opt(ent('sensor')),
           setpoint: opt(ent('sensor', 'input_number')),
           readOnly: opt(bool),
+          modes: opt(list(str)),
+          fanModes: opt(map(str)),
           home: opt(bool),
         }),
       ),

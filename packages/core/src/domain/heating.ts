@@ -20,6 +20,13 @@ export interface HeatingZone {
   step: number
   min: number
   max: number
+  /** hvac mode now (heat, cool, off…), '' without a thermostat */
+  mode: string
+  /** Modes offered in the panel: the thermostat's, kept to the configured ones */
+  modes: string[]
+  fanMode: string | null
+  /** Fan speeds offered in the panel, in the configured order */
+  fanModes: string[]
 }
 
 /** What the setpoint of a zone may be moved to: the thermostat's limits and step. */
@@ -35,9 +42,12 @@ export function toZone(
   const current = numericState(temperature) ?? own?.current ?? null
   const off = !climate || climate.state === 'off'
   const target = numericState(setpoint) ?? (climate && typeof a.temperature === 'number' ? a.temperature : null)
-  // with the room's own temperature, "heating" follows hvac_action when the thermostat reports it
   const adjustable = !!cfg.entity && !cfg.readOnly && !cfg.setpoint && typeof a.temperature === 'number'
-  const heating = !!own && isAvailable(climate) && !off && isHeating({ ...own, current, target: target ?? own.target })
+  // with the room's own temperature: hvac_action when the thermostat reports it, else below the setpoint in heat mode
+  const heating =
+    !!own && isAvailable(climate) && !off && (own.action ? own.action === 'heating' : climate!.state === 'heat' && isHeating({ ...own, current, target: target ?? own.target }))
+  const ownModes: string[] = Array.isArray(a.hvac_modes) ? a.hvac_modes.filter((m: unknown): m is string => typeof m === 'string') : []
+  const ownFans: string[] = Array.isArray(a.fan_modes) ? a.fan_modes.filter((m: unknown): m is string => typeof m === 'string') : []
   return {
     available: cfg.entity ? isAvailable(climate) : isAvailable(temperature),
     current,
@@ -50,6 +60,10 @@ export function toZone(
     step: typeof a.target_temp_step === 'number' && a.target_temp_step > 0 ? a.target_temp_step : SETPOINT.step,
     min: typeof a.min_temp === 'number' ? a.min_temp : SETPOINT.min,
     max: typeof a.max_temp === 'number' ? a.max_temp : SETPOINT.max,
+    mode: climate && isAvailable(climate) ? climate.state : '',
+    modes: cfg.modes ? ownModes.filter((m) => cfg.modes!.includes(m)) : ownModes,
+    fanMode: typeof a.fan_mode === 'string' ? a.fan_mode : null,
+    fanModes: cfg.fanModes ? Object.keys(cfg.fanModes).filter((m) => ownFans.includes(m)) : ownFans,
   }
 }
 
@@ -60,6 +74,11 @@ export function steppedSetpoint(zone: HeatingZone, direction: 1 | -1): number | 
   const clamped = Math.max(zone.min, Math.min(zone.max, Number(next.toFixed(2))))
   return clamped === zone.target ? null : clamped
 }
+
+/** The room's panel is worth opening: something to choose beyond on / off and the setpoint. */
+export const hasZonePanel = (zone: HeatingZone) => zone.adjustable && (zone.modes.filter((m) => m !== 'off').length > 1 || zone.fanModes.length > 1)
+
+export const fanModeCall = (entity: string, fan_mode: string): ServiceCall => ({ domain: 'climate', service: 'set_fan_mode', target: entity, data: { fan_mode } })
 
 /**
  * Power button of a zone. On means heating: an air conditioner turned back on in its last mode could cool.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionCall, actionKind, modeCall, steppedSetpoint, toAction, toMode, toZone, zonePowerCall } from './heating'
+import { actionCall, actionKind, fanModeCall, hasZonePanel, modeCall, steppedSetpoint, toAction, toMode, toZone, zonePowerCall } from './heating'
 import type { HassEntity } from '../ha/types'
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) =>
@@ -68,6 +68,44 @@ describe('heating zones', () => {
     expect(noOff.adjustable).toBe(true)
     expect(noOff.switchable).toBe(false)
     expect(toZone({ ...stoveCfg, readOnly: true }, { climate: stove('heat', { hvac_modes: ['off', 'heat'] }) }).switchable).toBe(false)
+  })
+})
+
+describe('room panel: modes and fan', () => {
+  const ac = (state = 'cool', attributes: Record<string, unknown> = {}) =>
+    entity('climate.office_ac', state, {
+      temperature: 22,
+      hvac_modes: ['off', 'auto', 'cool', 'dry', 'heat', 'fan_only'],
+      fan_modes: ['Auto', '20%', '100%'],
+      fan_mode: 'Auto',
+      ...attributes,
+    })
+  const acCfg = { name: 'Office', icon: 'desk', entity: 'climate.office_ac' }
+
+  it("offers the thermostat's modes, or only the configured ones", () => {
+    expect(toZone(acCfg, { climate: ac() }).modes).toEqual(['off', 'auto', 'cool', 'dry', 'heat', 'fan_only'])
+    expect(toZone({ ...acCfg, modes: ['off', 'heat', 'cool'] }, { climate: ac() }).modes).toEqual(['off', 'cool', 'heat'])
+  })
+
+  it('orders and filters the fan speeds as configured', () => {
+    const stoveFans = entity('climate.stove', 'heat', { temperature: 21, hvac_modes: ['off', 'heat'], fan_modes: ['low', 'medium', 'high', 'middle', 'quiet'], fan_mode: 'high' })
+    const zone = toZone({ ...stoveCfg, fanModes: { quiet: '1', low: '2', middle: '3', medium: '4', high: '5' } }, { climate: stoveFans })
+    expect(zone.fanModes).toEqual(['quiet', 'low', 'middle', 'medium', 'high'])
+    expect(zone.fanMode).toBe('high')
+  })
+
+  it('a cooling air conditioner is not heating, even below its setpoint', () => {
+    expect(toZone(acCfg, { climate: ac('cool', { current_temperature: 20 }) }).heating).toBe(false)
+  })
+
+  it('opens a panel only when there is more to choose than on / off', () => {
+    expect(hasZonePanel(toZone(acCfg, { climate: ac() }))).toBe(true)
+    expect(hasZonePanel(toZone(stoveCfg, { climate: stove('heat', { hvac_modes: ['off', 'heat'] }) }))).toBe(false)
+    expect(hasZonePanel(toZone({ ...acCfg, readOnly: true }, { climate: ac() }))).toBe(false)
+  })
+
+  it('sets the fan speed', () => {
+    expect(fanModeCall('climate.stove', 'quiet')).toEqual({ domain: 'climate', service: 'set_fan_mode', target: 'climate.stove', data: { fan_mode: 'quiet' } })
   })
 })
 

@@ -22,6 +22,9 @@ export interface HeatingZoneTileProps {
   /** Power button (on / off). */
   onPower?: () => void
   powerLabel?: string
+  /** A press on the room's name opens its panel (modes, fan). */
+  onOpen?: () => void
+  openLabel?: string
 }
 
 /** One room of the heating page: its real temperature, its setpoint and, when allowed, − / + and power. */
@@ -31,10 +34,13 @@ export function HeatingZoneTile(p: HeatingZoneTileProps) {
     <div className={warm ? `${styles.tile} ${styles.heating}` : styles.tile}>
       <Flames active={warm} height={30} />
       <div className={styles.head}>
-        <span className={styles.iconCircle}>
-          <Icon name={p.icon} size={24} filled={warm} />
-        </span>
-        <span className={styles.name}>{p.name}</span>
+        <button className={styles.open} onClick={p.onOpen} disabled={!p.onOpen} aria-label={p.openLabel}>
+          <span className={styles.iconCircle}>
+            <Icon name={p.icon} size={24} filled={warm} />
+          </span>
+          <span className={styles.name}>{p.name}</span>
+          {p.onOpen && <Icon name="tune" size={20} />}
+        </button>
         {p.onPower && (
           <button className={p.off ? styles.power : `${styles.power} ${styles.powerOn}`} onClick={p.onPower} aria-label={p.powerLabel} aria-pressed={!p.off}>
             <Icon name="power_settings_new" size={22} />

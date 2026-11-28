@@ -1,13 +1,35 @@
-import { HeatingZoneTile, QuickAction, SwitchTile } from '@paddock/ui'
-import type { HeatingAction, HeatingActionConfig, HeatingZone, HeatingZoneConfig } from '@paddock/core'
+import { ClimatePanel, HeatingZoneTile, QuickAction, SwitchTile } from '@paddock/ui'
+import { hasZonePanel, type HeatingAction, type HeatingActionConfig, type HeatingZone, type HeatingZoneConfig } from '@paddock/core'
+import { config } from '../config'
 import { decimal, t } from '../i18n'
-import { heating, useStarted } from '../stores/heating.store'
+import type { MessageKey } from '../i18n/fr'
+import { heating, useHeatingZones, useStarted } from '../stores/heating.store'
+import { useUi } from '../stores/ui.store'
+
+const MODE_ICONS: Record<string, string> = {
+  off: 'power_settings_new',
+  heat: 'local_fire_department',
+  cool: 'ac_unit',
+  auto: 'hdr_auto',
+  heat_cool: 'thermostat_auto',
+  dry: 'water_drop',
+  fan_only: 'mode_fan',
+}
+
+/** Name of a thermostat mode; an unknown one as Home Assistant names it. */
+function modeName(mode: string): string {
+  const key = `heating.mode.${mode}` as MessageKey
+  const label = t(key)
+  return label === key ? mode : label
+}
 
 function zoneStatus(cfg: HeatingZoneConfig, zone: HeatingZone): string {
   if (!zone.available) return t(cfg.entity ? 'climate.offline' : 'heating.sensorOffline')
   if (!cfg.entity) return t('heating.sensorOnly')
   if (zone.off) return t('heating.off')
   if (zone.heating) return t('climate.heating')
+  // an air conditioner cooling, drying, only blowing: say so
+  if (zone.mode && zone.mode !== 'heat') return modeName(zone.mode)
   return t('climate.reached')
 }
 
@@ -27,8 +49,41 @@ export function HeatingZoneWidget({ cfg, zone }: { cfg: HeatingZoneConfig; zone:
       onStep={zone.adjustable ? (dir) => heating.step(cfg, zone, dir) : undefined}
       onPower={zone.switchable ? () => heating.power(cfg, zone) : undefined}
       powerLabel={t('heating.power')}
+      onOpen={hasZonePanel(zone) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
+      openLabel={t('heating.openPanel')}
     />
   )
+}
+
+/** The room's panel: setpoint, mode and fan speed (opened from its tile). */
+function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
+  const [zone] = useHeatingZones([cfg])
+  const close = () => useUi.getState().open(null)
+  return (
+    <ClimatePanel
+      title={cfg.name}
+      icon={cfg.icon}
+      current={zone.current === null ? '—' : decimal(zone.current)}
+      status={zoneStatus(cfg, zone)}
+      target={zone.target === null ? undefined : `${decimal(zone.target)}°`}
+      targetCaption={t('climate.setpoint')}
+      onStep={(dir) => heating.step(cfg, zone, dir)}
+      modesTitle={t('heating.modes')}
+      modes={zone.modes.map((m) => ({ id: m, label: modeName(m), icon: MODE_ICONS[m] ?? 'thermostat', active: (zone.off ? 'off' : zone.mode) === m }))}
+      onMode={(m) => heating.setMode(cfg, zone, m)}
+      fanTitle={t('heating.fan')}
+      fans={zone.fanModes.map((f) => ({ id: f, label: cfg.fanModes?.[f] ?? f, active: zone.fanMode === f }))}
+      onFan={(f) => heating.setFan(cfg, zone, f)}
+      closeLabel={t('common.close')}
+      onClose={close}
+    />
+  )
+}
+
+export function HeatingZoneOverlay() {
+  const overlay = useUi((s) => s.overlay)
+  const cfg = overlay?.kind === 'zone' ? config.heating?.zones[overlay.index] : undefined
+  return cfg ? <ZonePanel key={overlay!.kind === 'zone' ? overlay!.index : 0} cfg={cfg} /> : null
 }
 
 function actionDetail(cfg: HeatingActionConfig, action: HeatingAction, started: boolean): string {
