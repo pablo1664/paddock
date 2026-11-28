@@ -95,8 +95,9 @@ L'intégration seule peut aussi s'installer avec [HACS](https://hacs.xyz) : ajou
 ## 5. Ouvrir Paddock
 
 Sur la tablette, ouvrez `http://<votre-home-assistant>:8123/local/paddock.html`.
-Paddock demande une fois l'adresse de Home Assistant et un jeton longue durée.
-Utilisez le jeton d'un compte qui n'est **pas** administrateur : voir [security.md](security.md).
+Paddock demande une fois l'adresse de Home Assistant, puis de se connecter : avec la page de connexion de
+Home Assistant (**Se connecter avec Home Assistant**) ou avec un jeton longue durée (voir [tablet.md](tablet.md)).
+Utilisez un compte qui n'est **pas** administrateur : voir [security.md](security.md).
 
 Réglez ensuite la tablette comme écran mural : [tablet.md](tablet.md).
 
@@ -113,6 +114,6 @@ Réglez ensuite la tablette comme écran mural : [tablet.md](tablet.md).
 |---|---|
 | « Home Assistant n'a pas de réglages pour Paddock » | L'intégration n'est pas ajoutée, ou `/config/paddock.yaml` manque. |
 | « paddock.yaml contient des erreurs » suivi d'une liste | Corrigez les réglages listés ; `pnpm config:check` affiche la même liste. |
-| « Le jeton a été refusé » | Créez un nouveau jeton longue durée et collez-le. |
+| « Home Assistant a refusé la connexion » | Reconnectez-vous avec Home Assistant, ou créez un nouveau jeton longue durée et collez-le. |
 | Une tuile reste vide ou grise | Son identifiant d'entité est faux ou l'appareil est hors ligne : `pnpm config:check`. |
 | Un onglet manque | Cet écran n'est pas configuré dans `paddock.yaml` : voir [modules.md](modules.md). |

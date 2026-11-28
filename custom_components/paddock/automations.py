@@ -25,7 +25,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .automations_model import Invalid, allowed_entities, clean, people, presence_event, runs_on, service_calls
+from .automations_model import Invalid, allowed_entities, clean, enabled, people, presence_event, runs_on, service_calls
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,7 +66,10 @@ class Automations:
     # ---------- what the interface asks ----------
 
     async def async_save(self, item: Any) -> dict[str, Any]:
-        cleaned = clean(item, allowed_entities(await self._config()))
+        config = await self._config()
+        if not enabled(config):
+            raise Invalid("disabled")
+        cleaned = clean(item, allowed_entities(config))
         previous = next((i for i in self.items if i["id"] == cleaned["id"]), None)
         if previous and "last_run" in previous:
             cleaned["last_run"] = previous["last_run"]
@@ -79,9 +82,12 @@ class Automations:
         await self._changed(reschedule=True)
 
     async def async_run(self, identifier: str) -> bool:
+        """False when there is no such automation. Raises Invalid when the automations are turned off."""
         item = next((i for i in self.items if i["id"] == identifier), None)
         if item is None:
             return False
+        if not enabled(await self._config()):
+            raise Invalid("disabled")
         await self._run(item)
         return True
 
@@ -93,7 +99,10 @@ class Automations:
     # ---------- running ----------
 
     async def _run(self, item: dict[str, Any], reverse: bool = False) -> None:
-        allowed = allowed_entities(await self._config())
+        config = await self._config()
+        if not enabled(config):
+            return
+        allowed = allowed_entities(config)
         for domain, service, data in service_calls(item["actions"], allowed, reverse):
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=False)
@@ -117,6 +126,7 @@ class Automations:
         """Set every timer again from the current list (cheap: a home has a handful of automations)."""
         self.async_stop()
         config = await self._config()
+        # turned off in paddock.yaml: the timers stay set but _run does nothing, so turning them on again needs no restart
         self._people = people(config)
         self._home = self._count_home()
 
@@ -209,7 +219,12 @@ async def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 @websocket_api.websocket_command({vol.Required("type"): "paddock/automations/run", vol.Required("automation"): str})
 @websocket_api.async_response
 async def ws_run(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    if await _manager(hass).async_run(msg["automation"]):
+    try:
+        found = await _manager(hass).async_run(msg["automation"])
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_automation", str(err))
+        return
+    if found:
         connection.send_result(msg["id"])
     else:
         connection.send_error(msg["id"], "not_found", "No such automation")

@@ -9,8 +9,8 @@
   `!secret` (la clé RAWG). N'y mettez rien qu'un membre du foyer ne devrait pas voir.
 - **Les automatisations** (horaires et modes) peuvent être créées et modifiées par tout écran connecté, administrateur ou non.
   Elles ne peuvent agir que sur les appareils listés dans `paddock.yaml`, et peuvent fermer le portail mais jamais l'ouvrir.
-- **Le jeton** saisi sur une tablette ou dans l'application de bureau n'est stocké que sur cet appareil
-  (stockage du navigateur). Quelqu'un qui tient l'appareil déverrouillé a les droits de ce compte.
+- **Le jeton** saisi sur une tablette ou dans l'application de bureau, ou la session ouverte avec
+  **Se connecter avec Home Assistant**, n'est stocké que sur cet appareil (stockage du navigateur). Quelqu'un qui tient l'appareil déverrouillé a les droits de ce compte.
 
 ## Un compte par écran, sans droits d'administrateur
 
@@ -59,5 +59,6 @@ Home Assistant Cloud (Nabu Casa) fonctionne aussi : saisissez son adresse dans l
 
 ## Si un appareil est perdu
 
-Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → supprimez son jeton.
+Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → supprimez son jeton
+(ou, s'il s'était connecté avec la page de Home Assistant, sa session dans **Jetons d'actualisation**).
 S'il était sur Tailscale, retirez-le aussi dans la console d'administration Tailscale.

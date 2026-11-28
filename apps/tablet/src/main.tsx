@@ -1,5 +1,5 @@
 import '@paddock/ui/styles.css'
-import { loadCredentials, type PaddockConfig } from '@paddock/core'
+import { hasCredentials, loadCredentials, type PaddockConfig } from '@paddock/core'
 import { applyConfig, cachedConfig, receiveConfig } from './config'
 import { ha } from './ha'
 
@@ -10,7 +10,7 @@ import { ha } from './ha'
 async function boot() {
   const credentials = loadCredentials()
   const forced = ['#reglages', '#settings'].includes(location.hash)
-  if (credentials.url && credentials.token && !forced) {
+  if (hasCredentials(credentials) && !forced) {
     try {
       await ha.connect(credentials)
       // paddock.yaml with a mistake the screens cannot live with: same fallback as when it cannot be read

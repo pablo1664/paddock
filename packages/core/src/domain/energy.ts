@@ -50,6 +50,15 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
 
 export const sumKwh = total
 
+/**
+ * The last day with gas used, from daily statistics ("change", one point per day). A gas meter often reports
+ * a day or two late, so "today" would read 0: the newest day with something used is shown, with its date.
+ */
+export function lastDay(points: StatPoint[] | undefined): { kwh: number; start: number } | null {
+  const days = (points ?? []).filter((p) => p.change != null && p.change > 0).sort((a, b) => startOf(b) - startOf(a))
+  return days.length ? { kwh: days[0].change!, start: startOf(days[0]) } : null
+}
+
 /** Index of the current half hour (at least 1, so "now" has a previous slot). */
 export function currentSlot(now: Date): number {
   return Math.max(1, Math.min(SLOTS - 1, Math.floor((now.getHours() * 60 + now.getMinutes()) / 30)))

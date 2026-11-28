@@ -9,6 +9,11 @@ import { useEntity } from '../stores/hass.store'
 import { createHold } from '../stores/hold'
 import { useLightList, useLights } from '../stores/lights.store'
 import { useMusicPlayer } from '../stores/music.store'
+import { useHeatingActions } from '../stores/heating.store'
+import { HeatingActionWidget } from './HeatingWidgets'
+
+/** Heating buttons flagged `home: true`: they fill the free places of the row (3 in all). */
+const HEATING = (config.heating?.actions ?? []).filter((a) => a.home)
 
 /** Green "done" check for 1.8 s after a press. */
 const done = createHold<boolean>()
@@ -38,15 +43,22 @@ export function QuickActionsWidget() {
     done.hold('off', true, 1800)
   }
 
+  // nothing it could turn off: no lights, no cinema, no music
+  const canTurnOff = lights.length > 0 || !!config.home.cinema || !!config.music
+  const heatingActions = useHeatingActions(HEATING)
+  const free = 3 - (canTurnOff ? 1 : 0) - 1 - (cine ? 1 : 0)
+
   return (
     <>
-      <QuickAction
-        icon="power_settings_new"
-        label={t('quick.allOff')}
-        detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
-        state={offDone ? 'done' : 'idle'}
-        onPress={allOff}
-      />
+      {canTurnOff && (
+        <QuickAction
+          icon="power_settings_new"
+          label={t('quick.allOff')}
+          detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
+          state={offDone ? 'done' : 'idle'}
+          onPress={allOff}
+        />
+      )}
       <QuickAction
         icon="blinds_closed"
         label={t('quick.closeCovers')}
@@ -66,6 +78,9 @@ export function QuickActionsWidget() {
           onPress={() => cinema.toggle(cine)}
         />
       )}
+      {HEATING.slice(0, Math.max(0, free)).map((a, i) => (
+        <HeatingActionWidget key={a.entity} cfg={a} action={heatingActions[i]} quick />
+      ))}
     </>
   )
 }

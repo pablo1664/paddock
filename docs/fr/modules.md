@@ -1,6 +1,6 @@
 # Ce dont chaque écran a besoin
 
-Un écran apparaît quand sa partie de `paddock.yaml` est remplie. Accueil, Éclairage et Volets sont toujours là ;
+Un écran apparaît quand sa partie de `paddock.yaml` est remplie. Accueil et Volets sont toujours là, Éclairage dès qu'il y a une lumière ;
 les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assistant.
 
 | Écran | Réglage | Ce qu'il faut dans Home Assistant |
@@ -12,7 +12,8 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Films | `movies` | Un serveur Plex, le petit service **plex-info** de ce dépôt, et un script qui ouvre un film sur une télé. Voir plus bas. |
 | Jeux | `gaming` | L'intégration **PlayStation Network**. Facultatif : un interrupteur d'alimentation (par exemple [ps5-mqtt](https://github.com/FunkeyFlo/ps5-mqtt)) et une clé [RAWG](https://rawg.io/apidocs) gratuite pour les fiches de jeux. |
 | Musique | `music` | **[Music Assistant](https://www.music-assistant.io)** et son intégration Home Assistant. Les lecteurs listés doivent être des lecteurs Music Assistant. |
-| Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). |
+| Chauffage | `heating` | Des entités `climate`, des capteurs de température, et si vous voulez un `input_select` de mode et des `input_boolean` / `script` pour les boutons. |
+| Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie, gaz). Facultatif : l'intégration **RTE Tempo** pour les couleurs Tempo. |
 | Extérieur | `outdoor` | Des interrupteurs (pompe de piscine, lumières du jardin…) et un capteur de température de piscine. |
 | Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. |
 | Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité. |

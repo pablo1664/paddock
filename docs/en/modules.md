@@ -1,6 +1,6 @@
 # What each screen needs
 
-A screen appears when its part of `paddock.yaml` is filled in. Home, Lighting and Shutters are always there;
+A screen appears when its part of `paddock.yaml` is filled in. Home and Shutters are always there, Lighting as soon as there is a light;
 the others are optional. This page says what each one expects from Home Assistant.
 
 | Screen | Setting | Needs in Home Assistant |
@@ -12,7 +12,8 @@ the others are optional. This page says what each one expects from Home Assistan
 | Films | `movies` | A Plex server, the small **plex-info** service of this repository, and a script that opens a film on a TV. See below. |
 | Games | `gaming` | The **PlayStation Network** integration. Optional: a power switch (e.g. [ps5-mqtt](https://github.com/FunkeyFlo/ps5-mqtt)) and a free [RAWG](https://rawg.io/apidocs) key for game details. |
 | Music | `music` | **[Music Assistant](https://www.music-assistant.io)** and its Home Assistant integration. The players listed must be Music Assistant players. |
-| Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery). |
+| Heating | `heating` | `climate` entities, temperature sensors and, if you like, an `input_select` for the mode and `input_boolean` / `script` entities for the buttons. |
+| Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery, gas). Optional: the **RTE Tempo** integration for the Tempo colours. |
 | Outdoor | `outdoor` | Switches (pool pump, garden lights…) and a pool temperature sensor. |
 | Cleaning | `cleaning` | `vacuum` entities. Room cleaning uses `vacuum.clean_area`, so the robot's rooms must be linked to Home Assistant areas. |
 | Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects. |

@@ -129,6 +129,16 @@ export interface MusicConfig {
   playlist?: string
 }
 
+/** French "Tempo" electricity rate: colour of the day (e.g. from the RTE Tempo integration). */
+export interface TempoConfig {
+  /** Sensor whose state is today's colour: Bleu / Blanc / Rouge (or Blue / White / Red). */
+  today: string
+  /** Same for tomorrow (unknown until it is published, around 11:00). */
+  tomorrow?: string
+  /** Sensors counting the days of each colour left in the season. */
+  remaining?: { blue?: string; white?: string; red?: string }
+}
+
 export interface EnergyConfig {
   /** Live rates (%) used until today's statistics are loaded */
   autonomy?: string
@@ -145,6 +155,12 @@ export interface EnergyConfig {
   green?: string
   discharge?: string
   charge?: string
+  /** Live power drawn from the grid (W, kW or VA) */
+  power?: string
+  /** Cumulative gas sensor (kWh). Gas meters often report a day or two late: the last day known is shown. */
+  gas?: string
+  /** Tempo rate: colour of today and tomorrow on the Energy page, and an alert on the Home page before a red day. */
+  tempo?: TempoConfig
 }
 
 export interface DeviceConfig {
@@ -255,10 +271,70 @@ export interface CamerasConfig {
   eventsRoot?: string
 }
 
+/** One room of the Heating page. */
+export interface HeatingZoneConfig {
+  name: string
+  /** Material Symbols name, e.g. 'fireplace', 'bed', 'desk'. */
+  icon: string
+  /** climate entity of the room. Omit for a room that only has a temperature sensor. */
+  entity?: string
+  /** Sensor giving the room's real temperature; wins over the thermostat's own (a heater's probe is often wrong). */
+  temperature?: string
+  humidity?: string
+  /**
+   * Sensor whose value is shown as the setpoint instead of the thermostat's, e.g. a setpoint computed by
+   * your automations. The zone is then read-only.
+   */
+  setpoint?: string
+  /** true: shows the setpoint without − / + nor power button, when your automations set it. */
+  readOnly?: boolean
+  /**
+   * true: also on the Home page, in place of the thermostat when `home.climate` is not set (up to 4 rooms).
+   * When no room says so, the first rooms are shown.
+   */
+  home?: boolean
+}
+
+/** A button of the Heating page. */
+export interface HeatingActionConfig {
+  /**
+   * input_boolean, switch, fan…: switched on and off.
+   * script, scene, button: started with a press, never stopped from the wall.
+   */
+  entity: string
+  name: string
+  icon: string
+  /** Line under the name, e.g. "Radiator off, fan stopped". */
+  detail?: string
+  /** true: also among the quick actions of the Home page. */
+  home?: boolean
+}
+
+export interface HeatingConfig {
+  /** Rooms, one tile each, in this order. */
+  zones: HeatingZoneConfig[]
+  /** input_select or select of a house-wide mode (comfort, eco, away…), shown as a row of choices. */
+  mode?: { entity: string; name: string; labels?: Record<string, string> }
+  /** Buttons: airing a room, a boost, "going upstairs"… Can be empty. */
+  actions: HeatingActionConfig[]
+  /** Values shown as a list (outdoor temperature, a computed setpoint…). */
+  readings?: { name: string; entity: string; icon?: string }[]
+}
+
+export interface AutomationsConfig {
+  /**
+   * false: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear,
+   * and Home Assistant refuses to save or run any (useful when Home Assistant's own automations already drive the home).
+   */
+  enabled: boolean
+}
+
 export interface PaddockConfig {
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver. */
   idleMinutes: number
+  /** Schedules and modes made on the wall; on when absent. */
+  automations?: AutomationsConfig
   home: {
     summary?: string
     climate?: ClimateConfig
@@ -273,6 +349,8 @@ export interface PaddockConfig {
   music?: MusicConfig
   energy?: EnergyConfig
   outdoor?: OutdoorConfig
+  /** Heating page: several rooms, a house-wide mode and heating buttons. */
+  heating?: HeatingConfig
   cleaning?: { robots: RobotConfig[] }
   cameras?: CamerasConfig
   lighting: {

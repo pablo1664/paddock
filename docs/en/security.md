@@ -9,7 +9,8 @@
   (the RAWG key). Do not put anything there that a member of the household should not see.
 - **Automations** (schedules and modes) can be created and changed by any signed-in screen, administrator or not.
   They can only act on the devices listed in `paddock.yaml`, and can close the gate but never open it.
-- **The token** typed on a tablet or in the desktop app is stored on that device only (browser storage).
+- **The token** typed on a tablet or in the desktop app, or the session opened with **Sign in with Home Assistant**,
+  is stored on that device only (browser storage).
   Someone holding the unlocked device has the rights of that account.
 
 ## One account per screen, without administrator rights
@@ -59,5 +60,6 @@ Home Assistant Cloud (Nabu Casa) also works: use its address in Paddock's setup 
 
 ## If a device is lost
 
-Home Assistant → the profile of the account that device used → **Security** → delete its token.
+Home Assistant → the profile of the account that device used → **Security** → delete its token
+(or, if it signed in with Home Assistant's page, its session under **Refresh tokens**).
 If it was on Tailscale, remove it in the Tailscale admin console too.

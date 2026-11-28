@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.paddock.automations_model import Invalid, allowed_entities, clean, people, presence_event, runs_on, service_calls
+from custom_components.paddock.automations_model import Invalid, allowed_entities, clean, enabled, people, presence_event, runs_on, service_calls
 
 CONFIG = {
     "home": {"gate": {"entity": "cover.garage_door"}, "cinema": {"amplifier": "switch.amplifier"}},
@@ -108,3 +108,10 @@ def test_presence():
     assert presence_event(1, 0) == "everyone_left"
     assert presence_event(0, 1) == "someone_arrived"
     assert presence_event(2, 1) is None and presence_event(1, 2) is None and presence_event(0, 0) is None
+
+
+def test_automations_are_on_unless_paddock_yaml_turns_them_off():
+    assert enabled(CONFIG)
+    assert enabled(None)
+    assert enabled({**CONFIG, "automations": {"enabled": True}})
+    assert not enabled({**CONFIG, "automations": {"enabled": False}})

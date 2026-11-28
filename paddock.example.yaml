@@ -1,6 +1,8 @@
 # Paddock — example settings. Copy to paddock.yaml next to configuration.yaml and put your own entity ids.
 locale: en
 idleMinutes: 2
+automations:
+  enabled: true
 home:
   summary: input_text.daily_summary
   climate:
@@ -65,6 +67,15 @@ energy:
   green: sensor.solar_self_consumed_energy
   discharge: sensor.battery_discharge_energy
   charge: sensor.battery_charge_energy
+  power: sensor.grid_power
+  gas: sensor.gas_energy
+  tempo:
+    today: sensor.tempo_today
+    tomorrow: sensor.tempo_tomorrow
+    remaining:
+      blue: sensor.tempo_blue_days_left
+      white: sensor.tempo_white_days_left
+      red: sensor.tempo_red_days_left
 outdoor:
   pool: sensor.pool_temperature
   poolDevice:
@@ -79,6 +90,47 @@ outdoor:
       icon: park
       "on": "On"
       "off": "Off"
+heating:
+  zones:
+    - name: Living room
+      icon: fireplace
+      entity: climate.stove
+      temperature: sensor.living_room_temperature
+      readOnly: true
+    - name: Office
+      icon: desk
+      entity: climate.office
+      temperature: sensor.office_temperature
+      humidity: sensor.office_humidity
+    - name: Bedroom
+      icon: bed
+      entity: climate.bedroom_radiator
+    - name: Attic
+      icon: roofing
+      temperature: sensor.attic_temperature
+  mode:
+    entity: input_select.heating_mode
+    name: Mode
+    labels:
+      comfort: Comfort
+      eco: Eco
+      away: Away
+  actions:
+    - entity: input_boolean.airing_bedroom
+      name: Airing the bedroom
+      icon: window
+      home: true
+    - entity: script.bedroom_boost
+      name: Bedroom boost
+      icon: bolt
+      detail: One hour
+  readings:
+    - name: Outdoor
+      entity: sensor.outdoor_temperature
+      icon: thermostat
+    - name: Stove setpoint
+      entity: sensor.stove_setpoint
+      icon: fireplace
 cleaning:
   robots:
     - entity: vacuum.robot

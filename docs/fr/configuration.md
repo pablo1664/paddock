@@ -15,12 +15,13 @@
 |---|---|---|
 | `locale` | obligatoire | `fr` ou `en` : langue de l'interface. |
 | `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). |
+| `automations.enabled` | facultatif | `false` : pas d'horaires ni de modes créés sur le mur. L'onglet Automatisations et les pastilles des tuiles disparaissent, et Home Assistant refuse d'en enregistrer ou d'en lancer (les existants sont gardés, mais ne s'exécutent plus). Utile quand les automatisations de Home Assistant pilotent déjà la maison. Le refus côté Home Assistant demande l’intégration 0.5.0 ou plus. Par défaut : activés. |
 
 ## home — la page d'accueil
 
 | Réglage | | |
 |---|---|---|
-| `home.summary` | facultatif | Entité dont l'état est une phrase, affichée comme « résumé du jour ». |
+| `home.summary` | facultatif | Entité dont l'état est une phrase, affichée comme « résumé du jour ». Sans ce réglage, la carte n'apparaît pas. |
 | `home.climate.entity` | bloc facultatif | Entité `climate` de la tuile du thermostat. |
 | `home.climate.name` | | Titre de la tuile. |
 | `home.climate.temperatureSensor` | facultatif | Capteur à utiliser quand le thermostat ne donne pas la température de la pièce. |
@@ -48,7 +49,7 @@
 
 | Réglage | | |
 |---|---|---|
-| `lighting.lights[]` | obligatoire | `id` (court, unique), `entity`, `name`, `room`, `icon` ; `presence` facultatif (capteur de présence affiché sur la tuile). |
+| `lighting.lights[]` | obligatoire, peut être vide | `id` (court, unique), `entity`, `name`, `room`, `icon` ; `presence` facultatif (capteur de présence affiché sur la tuile). Vide (`[]`) : l'écran Éclairage est masqué. |
 | `lighting.scenes[]` | obligatoire, peut être vide | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | obligatoire | Disposition de la page, de haut en bas : `{ type: room, room: <nom> }` pour une rangée de lumières, `{ type: scenes }` pour la rangée des scènes et de « tout éteindre ». |
 
@@ -109,7 +110,38 @@
 
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
-`autonomy`, `selfConsumption` (capteurs en % instantanés).
+`autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée du réseau, en W, kW ou VA),
+`gas` (capteur de gaz en kWh cumulés), `tempo` (voir ci-dessous).
+Seuls les blocs configurés s'affichent : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ; sans `battery`, pas de batterie ;
+le graphique ne trace alors que la consommation.
+
+Le compteur de gaz remonte souvent ses relevés avec un ou deux jours de retard : l'écran montre le dernier jour connu, avec sa date.
+
+| Réglage | | |
+|---|---|---|
+| `energy.tempo.today` | obligatoire dans le bloc | Capteur de la couleur du jour, option Tempo : `Bleu`, `Blanc`, `Rouge` (ou `Blue`, `White`, `Red`), comme ceux de l'intégration RTE Tempo. |
+| `energy.tempo.tomorrow` | facultatif | Couleur du lendemain (inconnue jusqu'à sa publication, vers 11 h). |
+| `energy.tempo.remaining` | facultatif | `blue`, `white`, `red` : capteurs des jours restants de chaque couleur dans la saison. |
+
+Avec `tempo`, l'accueil affiche une alerte un jour rouge, et la veille d'un jour blanc ou rouge.
+
+## heating — le chauffage (bloc facultatif)
+
+Un écran avec plusieurs pièces, un mode pour toute la maison et des boutons. La tuile du thermostat de l'accueil
+(`home.climate`) reste indépendante.
+
+| Réglage | | |
+|---|---|---|
+| `heating.zones[]` | obligatoire | Une tuile par pièce : `name`, `icon` ; facultatifs : `entity` (`climate`), `temperature` (capteur de la vraie température de la pièce, préféré à celle du thermostat), `humidity`, `setpoint` (capteur affiché comme consigne, par exemple une consigne calculée par vos automatisations), `readOnly` (`true` : ni − / +, ni bouton marche / arrêt), `home` (`true` : aussi sur l'accueil, à la place du thermostat quand `home.climate` n'est pas réglé ; 4 pièces au plus, les premières si aucune n'a `home`). Une pièce sans `entity` n'affiche que sa température. |
+| `heating.mode` | facultatif | `entity` (`input_select` ou `select`), `name`, `labels` (nom affiché de chaque option, par exemple `{ eco: Éco }`). |
+| `heating.actions[]` | obligatoire, peut être vide | `entity`, `name`, `icon` ; facultatifs : `detail`, `home` (`true` : aussi parmi les actions rapides de l'accueil, dans les places libres). Un `input_boolean`, `switch` ou `fan` s'allume et s'éteint ; un `script`, une `scene` ou un `button` se lance d'un appui et ne s'arrête jamais depuis le mur (arrêter un script en cours, par exemple un boost d'une heure, laisserait la maison au milieu de ce qu'il fait). |
+| `heating.readings[]` | facultatif | `name`, `entity`, `icon` : des valeurs affichées en liste (température extérieure, consigne calculée…). |
+
+Le bouton marche / arrêt n'apparaît que si le thermostat a un mode `off` ; « marche » le remet en chauffage (`heat`), pas dans son dernier mode (une clim pourrait refroidir).
+
+Laissez en `readOnly` (ou avec `setpoint`) les pièces dont vos automatisations règlent déjà la consigne :
+sinon une consigne changée au mur sera remplacée à leur prochain passage.
+Les automatisations de Paddock (horaires et modes) ne peuvent pas agir sur les appareils de cet écran.
 
 ## outdoor — l'extérieur (bloc facultatif)
 

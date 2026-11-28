@@ -15,12 +15,13 @@
 |---|---|---|
 | `locale` | required | `en` or `fr`: language of the interface. |
 | `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). |
+| `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.5.0 or later. Default: on. |
 
 ## home — the home page
 
 | Setting | | |
 |---|---|---|
-| `home.summary` | optional | Entity whose state is a sentence shown as "summary of the day". |
+| `home.summary` | optional | Entity whose state is a sentence shown as "summary of the day". Without it, the card is not shown. |
 | `home.climate.entity` | optional block | `climate` entity of the thermostat tile. |
 | `home.climate.name` | | Title of the tile. |
 | `home.climate.temperatureSensor` | optional | Sensor to use when the thermostat does not report the room temperature. |
@@ -48,7 +49,7 @@
 
 | Setting | | |
 |---|---|---|
-| `lighting.lights[]` | required | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile). |
+| `lighting.lights[]` | required, can be empty | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile). Empty (`[]`): the Lighting screen is hidden. |
 | `lighting.scenes[]` | required, may be empty | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes and "all off" row. |
 
@@ -109,7 +110,38 @@
 
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
-`autonomy`, `selfConsumption` (live % sensors).
+`autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA),
+`gas` (cumulative gas sensor in kWh), `tempo` (see below).
+Only what is configured is shown: without `solar`, `autonomy` and `selfConsumption`, no gauges; without `battery`, no battery;
+the chart then only draws the consumption.
+
+Gas meters often report a day or two late: the screen shows the last day known, with its date.
+
+| Setting | | |
+|---|---|---|
+| `energy.tempo.today` | required in the block | Sensor of today's colour on the French Tempo rate: `Bleu`, `Blanc`, `Rouge` (or `Blue`, `White`, `Red`), like those of the RTE Tempo integration. |
+| `energy.tempo.tomorrow` | optional | Tomorrow's colour (unknown until it is published, around 11:00). |
+| `energy.tempo.remaining` | optional | `blue`, `white`, `red`: sensors of the days of each colour left in the season. |
+
+With `tempo`, the Home page shows an alert on a red day, and the day before a white or red day.
+
+## heating (optional block)
+
+A screen with several rooms, a house-wide mode and buttons. The thermostat tile of the Home page (`home.climate`)
+stays separate.
+
+| Setting | | |
+|---|---|---|
+| `heating.zones[]` | required | One tile per room: `name`, `icon`; optional: `entity` (`climate`), `temperature` (sensor of the room's real temperature, preferred to the thermostat's), `humidity`, `setpoint` (sensor shown as the setpoint, e.g. a setpoint computed by your automations), `readOnly` (`true`: no − / + and no power button), `home` (`true`: also on the Home page, in place of the thermostat when `home.climate` is not set; at most 4 rooms, the first ones when none has `home`). A room without `entity` only shows its temperature. |
+| `heating.mode` | optional | `entity` (`input_select` or `select`), `name`, `labels` (shown name of each option, e.g. `{ eco: Eco }`). |
+| `heating.actions[]` | required, can be empty | `entity`, `name`, `icon`; optional: `detail`, `home` (`true`: also among the quick actions of the Home page, in the free places). An `input_boolean`, `switch` or `fan` is switched on and off; a `script`, `scene` or `button` is started with a press and never stopped from the wall (stopping a running script, such as a one-hour boost, would leave the house in the middle of what it does). |
+| `heating.readings[]` | optional | `name`, `entity`, `icon`: values shown as a list (outdoor temperature, computed setpoint…). |
+
+The power button only appears when the thermostat has an `off` mode; "on" sets it back to heating (`heat`), not to its last mode (an air conditioner could cool).
+
+Keep `readOnly` (or a `setpoint`) for rooms whose setpoint your automations already set:
+otherwise a setpoint changed on the wall is replaced the next time they run.
+Paddock's automations (schedules and modes) cannot act on the devices of this screen.
 
 ## outdoor (optional block)
 

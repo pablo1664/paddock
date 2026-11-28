@@ -1,15 +1,25 @@
 import {
   createConnection,
   createLongLivedTokenAuth,
+  getAuth,
   subscribeEntities,
   ERR_INVALID_AUTH,
+  ERR_INVALID_AUTH_CALLBACK,
+  type Auth,
   type Connection,
 } from 'home-assistant-js-websocket'
+import { clearLoginFromAddress, loadLoginTokens, returningFromLogin, saveCredentials, saveLoginTokens } from './credentials'
 import type { ConnectionStatus, HassEntities, ServiceCall } from './types'
 
 export interface Credentials {
   url: string
+  /** Long-lived token; empty when the device signs in through Home Assistant's sign-in page. */
   token: string
+}
+
+/** Home Assistant's own sign-in, through its sign-in page. */
+function loginAuth(url: string): Promise<Auth> {
+  return getAuth({ hassUrl: url, loadTokens: async () => loadLoginTokens(), saveTokens: saveLoginTokens })
 }
 
 type Listener<T> = (value: T) => void
@@ -30,8 +40,12 @@ export class HomeAssistant {
   /** Connects and keeps entities in sync. Rejects with 'invalid-auth' or 'unreachable'. */
   async connect({ url, token }: Credentials): Promise<void> {
     this.setStatus('connecting')
+    const base = url.replace(/\/$/, '')
+    const login = !token
     try {
-      const conn = await createConnection({ auth: createLongLivedTokenAuth(url.replace(/\/$/, ''), token) })
+      const auth = login ? await loginAuth(base) : createLongLivedTokenAuth(base, token)
+      if (login && returningFromLogin()) clearLoginFromAddress()
+      const conn = await createConnection({ auth })
       this.connection = conn
       this.waiting.splice(0).forEach((resolve) => resolve(conn))
       this.setStatus('live')
@@ -44,8 +58,23 @@ export class HomeAssistant {
       })
     } catch (error) {
       this.setStatus('error')
-      throw new Error(error === ERR_INVALID_AUTH ? 'invalid-auth' : 'unreachable')
+      const invalid = error === ERR_INVALID_AUTH || error === ERR_INVALID_AUTH_CALLBACK
+      if (login && returningFromLogin()) clearLoginFromAddress()
+      // refused by Home Assistant (signed out, account removed): forget them, the setup screen offers to sign in again
+      if (login && invalid) saveLoginTokens(null)
+      throw new Error(invalid ? 'invalid-auth' : 'unreachable')
     }
+  }
+
+  /**
+   * Opens Home Assistant's sign-in page; it comes back to this page, and `connect` finishes the sign-in.
+   * The returned promise does not resolve: the page is left.
+   */
+  async login(url: string): Promise<void> {
+    const base = url.replace(/\/$/, '')
+    saveCredentials({ url: base, token: '' })
+    saveLoginTokens(null)
+    await loginAuth(base)
   }
 
   /** Sends a service call. Failures are logged, never thrown at the UI. Resolves to false on failure. */

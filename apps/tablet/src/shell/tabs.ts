@@ -1,4 +1,4 @@
-import { config } from '../config'
+import { automationsEnabled, config } from '../config'
 import type { MessageKey } from '../i18n/fr'
 import type { ViewId } from '../stores/ui.store'
 
@@ -7,6 +7,7 @@ const ALL: { id: ViewId; label: MessageKey; icon: string }[] = [
   { id: 'home', label: 'tab.home', icon: 'home' },
   { id: 'lights', label: 'tab.lights', icon: 'lightbulb' },
   { id: 'covers', label: 'tab.covers', icon: 'blinds' },
+  { id: 'heating', label: 'tab.heating', icon: 'thermostat' },
   { id: 'cinema', label: 'tab.cinema', icon: 'movie' },
   { id: 'gaming', label: 'tab.gaming', icon: 'sports_esports' },
   { id: 'music', label: 'tab.music', icon: 'music_note' },
@@ -18,13 +19,16 @@ const ALL: { id: ViewId; label: MessageKey; icon: string }[] = [
 ]
 
 const ENABLED: Partial<Record<ViewId, boolean>> = {
+  lights: config.lighting.lights.length > 0,
   cinema: !!config.home.cinema || !!config.movies,
   gaming: !!config.gaming,
   music: !!config.music,
   energy: !!config.energy,
   outdoor: !!config.outdoor,
+  heating: !!config.heating?.zones.length,
   cleaning: !!config.cleaning?.robots.length,
   cameras: !!config.cameras?.list.length,
+  automations: automationsEnabled(),
 }
 
 export const TABS = ALL.filter((tab) => ENABLED[tab.id] ?? true)

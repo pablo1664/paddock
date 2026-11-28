@@ -54,6 +54,7 @@ const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 const SHAPE: Shape = {
   locale: choice('fr', 'en'),
   idleMinutes: num,
+  automations: opt(obj({ enabled: bool })),
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
@@ -130,9 +131,37 @@ const SHAPE: Shape = {
       green: opt(ent('sensor')),
       discharge: opt(ent('sensor')),
       charge: opt(ent('sensor')),
+      power: opt(ent('sensor')),
+      gas: opt(ent('sensor')),
+      tempo: opt(
+        obj({
+          today: ent('sensor'),
+          tomorrow: opt(ent('sensor')),
+          remaining: opt(obj({ blue: opt(ent('sensor')), white: opt(ent('sensor')), red: opt(ent('sensor')) })),
+        }),
+      ),
     }),
   ),
   outdoor: opt(obj({ pool: opt(ent('sensor')), poolDevice: opt(device), devices: list(device) })),
+  heating: opt(
+    obj({
+      zones: list(
+        obj({
+          name: str,
+          icon: str,
+          entity: opt(ent('climate')),
+          temperature: opt(ent('sensor')),
+          humidity: opt(ent('sensor')),
+          setpoint: opt(ent('sensor', 'input_number')),
+          readOnly: opt(bool),
+          home: opt(bool),
+        }),
+      ),
+      mode: opt(obj({ entity: ent('input_select', 'select'), name: str, labels: opt(map(str)) })),
+      actions: list(obj({ entity: ent('input_boolean', 'switch', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str, detail: opt(str), home: opt(bool) })),
+      readings: opt(list(obj({ name: str, entity: ent(), icon: opt(str) }))),
+    }),
+  ),
   cleaning: opt(
     obj({
       robots: list(

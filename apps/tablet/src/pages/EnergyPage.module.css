@@ -9,12 +9,26 @@
   flex: none;
   height: 272px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
 .stats {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+/* The Tempo card takes two columns */
+.wide {
+  grid-column: span 2;
+  display: grid;
+}
+
+/* Tempo and gas under the top row of a home with solar or a battery */
+.below {
+  flex: none;
+  height: 132px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
