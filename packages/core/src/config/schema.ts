@@ -344,7 +344,17 @@ export interface AutomationsConfig {
   enabled: boolean
 }
 
+/** What one tablet shows differently from the others. */
+export interface TabletConfig {
+  /** Rooms of the side panel on this tablet (replaces `sidebar.indoor`). */
+  indoor?: IndoorSensorConfig[]
+  /** Heating actions (their entity) offered on this tablet's Home page, in this order (replaces their `home` flags). */
+  homeActions?: string[]
+}
+
 export interface PaddockConfig {
+  /** Per-tablet differences, chosen by opening /local/paddock.html?tablet=<name> (remembered on the device). */
+  tablets?: Record<string, TabletConfig>
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number

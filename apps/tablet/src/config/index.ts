@@ -1,4 +1,4 @@
-import { validateConfig, type ConfigProblem, type PaddockConfig } from '@paddock/core'
+import { configForTablet, validateConfig, type ConfigProblem, type PaddockConfig } from '@paddock/core'
 import { config as example } from './paddock.config.example'
 
 /**
@@ -16,6 +16,23 @@ export let configSource: 'home-assistant' | 'cache' | 'example' = 'example'
 export let configProblems: ConfigProblem[] = []
 
 const CACHE_KEY = 'paddock.config'
+const TABLET_KEY = 'paddock.tablet'
+
+/** Which tablet this is: `?tablet=<name>` in the address, then remembered on the device (`?tablet=` forgets it). */
+function tabletName(): string | null {
+  const asked = new URLSearchParams(location.search).get('tablet')
+  try {
+    if (asked === null) return localStorage.getItem(TABLET_KEY)
+    if (asked) localStorage.setItem(TABLET_KEY, asked)
+    else localStorage.removeItem(TABLET_KEY)
+  } catch {
+    /* storage blocked: the address decides */
+  }
+  return asked
+}
+
+/** Read as soon as the app opens: signing in through Home Assistant may drop it from the address. */
+const TABLET = tabletName()
 
 /** Schedules and modes made on the wall: on unless paddock.yaml says `automations: { enabled: false }`. */
 export const automationsEnabled = () => config.automations?.enabled !== false
@@ -35,7 +52,7 @@ export function receiveConfig(loaded: PaddockConfig): boolean {
 
 export function applyConfig(loaded: PaddockConfig, source: 'home-assistant' | 'cache' = 'home-assistant') {
   for (const key of Object.keys(config)) delete (config as unknown as Record<string, unknown>)[key]
-  Object.assign(config, loaded)
+  Object.assign(config, configForTablet(loaded, TABLET))
   configSource = source
   if (source === 'home-assistant') saveCachedConfig(loaded)
 }

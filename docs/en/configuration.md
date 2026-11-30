@@ -71,6 +71,7 @@
 | `sidebar.indoor[]` | required, may be empty | Up to two rooms: `label`, `icon`, `tone` (`accent` or `blue`), `temperature`, optional `humidity`. |
 | `sidebar.pool` | optional | Pool temperature sensor. |
 | `sidebar.tempo` | optional | `true`: today's and tomorrow's Tempo colours under the indoor temperatures (needs `energy.tempo`). |
+| `tablets.<name>` | optional | What one tablet shows differently: `indoor` (replaces `sidebar.indoor`), `homeActions` (entities of heating actions offered on its Home page, in order). Chosen with `/local/paddock.html?tablet=<name>`, remembered on the device; `?tablet=` forgets it. |
 
 ## cameras (optional block)
 

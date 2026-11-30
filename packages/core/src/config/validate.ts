@@ -51,7 +51,10 @@ const opt = (rule: Rule): Rule => ({ kind: 'optional', rule })
 const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str })
 const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 
+const indoorRoom = obj({ label: str, icon: str, tone: choice('accent', 'blue'), temperature: ent('sensor'), humidity: opt(ent('sensor')) })
+
 const SHAPE: Shape = {
+  tablets: opt(map(obj({ indoor: opt(list(indoorRoom)), homeActions: opt(list(str)) }))),
   locale: choice('fr', 'en'),
   idleMinutes: num,
   homeAfterMinutes: opt(num),
@@ -210,7 +213,7 @@ const SHAPE: Shape = {
     sun: opt(ent('sun')),
     outdoorTemperature: opt(ent('sensor')),
     outdoorHumidity: opt(ent('sensor')),
-    indoor: list(obj({ label: str, icon: str, tone: choice('accent', 'blue'), temperature: ent('sensor'), humidity: opt(ent('sensor')) })),
+    indoor: list(indoorRoom),
     pool: opt(ent('sensor')),
     tempo: opt(bool),
   }),
@@ -285,6 +288,15 @@ function references(config: Record<string, unknown>, problems: ConfigProblem[]) 
   if (cinema) {
     if (Array.isArray(cinema.dimLights)) cinema.dimLights.forEach((id, i) => ids.has(id) || missing(`home.cinema.dimLights[${i}]`, 'id of lighting.lights'))
     if (typeof cinema.light === 'string' && !ids.has(cinema.light)) missing('home.cinema.light', 'id of lighting.lights')
+  }
+  const heating = isRecord(config.heating) ? config.heating : {}
+  const actions = new Set((Array.isArray(heating.actions) ? heating.actions.filter(isRecord) : []).map((a) => a.entity))
+  if (isRecord(config.tablets)) {
+    for (const [name, tablet] of Object.entries(config.tablets)) {
+      if (isRecord(tablet) && Array.isArray(tablet.homeActions)) {
+        tablet.homeActions.forEach((entity, i) => actions.has(entity) || missing(`tablets.${name}.homeActions[${i}]`, 'entity of heating.actions'))
+      }
+    }
   }
   if (Array.isArray(lighting.rows)) {
     lighting.rows.forEach((row, i) => {

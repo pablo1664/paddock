@@ -27,6 +27,15 @@ describe('validateConfig', () => {
     expect(validateConfig(config)).toEqual([{ path: 'covers', kind: 'missing', level: 'error' }])
   })
 
+  it("warns when a tablet's Home buttons are not heating buttons", () => {
+    const config = {
+      ...minimal(),
+      heating: { zones: [], actions: [{ entity: 'script.upstairs', name: 'Upstairs', icon: 'stairs' }] },
+      tablets: { office: { homeActions: ['script.upstairs', 'script.typo'] } },
+    }
+    expect(validateConfig(config)).toEqual([{ path: 'tablets.office.homeActions[1]', kind: 'reference', expected: 'entity of heating.actions', level: 'warning' }])
+  })
+
   it('reports a wrong type inside a list', () => {
     const config = minimal()
     ;(config.lighting.lights[0] as Record<string, unknown>).name = 12

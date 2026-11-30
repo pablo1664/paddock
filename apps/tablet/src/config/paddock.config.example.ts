@@ -185,4 +185,10 @@ export const config: PaddockConfig = {
     // Tempo colours of today and tomorrow, from energy.tempo
     tempo: true,
   },
+  // A tablet opened with ?tablet=office shows its own rooms in the side panel
+  tablets: {
+    office: {
+      indoor: [{ label: 'Office', icon: 'desk', tone: 'blue', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity' }],
+    },
+  },
 }

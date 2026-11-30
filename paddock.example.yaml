@@ -297,3 +297,11 @@ sidebar:
       humidity: sensor.office_humidity
   pool: sensor.pool_temperature
   tempo: true
+tablets:
+  office:
+    indoor:
+      - label: Office
+        icon: desk
+        tone: blue
+        temperature: sensor.office_temperature
+        humidity: sensor.office_humidity

@@ -71,6 +71,7 @@
 | `sidebar.indoor[]` | obligatoire, peut être vide | Jusqu'à deux pièces : `label`, `icon`, `tone` (`accent` ou `blue`), `temperature`, `humidity` facultatif. |
 | `sidebar.pool` | facultatif | Capteur de température de la piscine. |
 | `sidebar.tempo` | facultatif | `true` : couleurs Tempo du jour et du lendemain sous les températures intérieures (il faut `energy.tempo`). |
+| `tablets.<nom>` | facultatif | Ce qu’une tablette montre différemment : `indoor` (remplace `sidebar.indoor`), `homeActions` (entités des actions de chauffage proposées sur son accueil, dans l’ordre). Choisie avec `/local/paddock.html?tablet=<nom>`, retenue sur l’appareil ; `?tablet=` l’oublie. |
 
 ## cameras — les caméras (bloc facultatif)
 
