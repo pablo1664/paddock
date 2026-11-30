@@ -13,6 +13,8 @@ Two kinds of requests come up:
 1. **Nothing about a real home goes into a tracked file.** Entity ids, room names, people's names, addresses,
    tokens and keys live in git-ignored files only: `paddock.yaml`, `tools/deploy.local.env`, anything named
    `*.local.*`, `.env`. The example configuration uses a fictional home with neutral names; keep it that way.
+   `pnpm check:private` refuses the shapes it can recognise (tokens, keys, private addresses, e-mail addresses,
+   those files added by force) in CI and before a push; names and entity ids it cannot tell from other words.
 2. **Never print, log, commit or copy a secret.** That means `HA_TOKEN`, the Plex token, the RAWG key.
    Do not `cat` the files that hold them; check that a value is set with `grep -c`, not by displaying it.
    In `paddock.yaml`, a secret is written `!secret name` and its value goes in Home Assistant's `secrets.yaml`.
@@ -26,7 +28,7 @@ Two kinds of requests come up:
 
 ```
 packages/core/               no React, no browser UI
-  src/ha/                    the Home Assistant connection (WebSocket), credentials
+  src/ha/                    the Home Assistant connection (WebSocket), credentials, signing in (signin.ts)
   src/domain/                rules of the home: entity state → what to show, action → which service to call. Tested.
   src/config/schema.ts       the shape of paddock.yaml (TypeScript interfaces, each field commented)
   src/config/validate.ts     the same shape as a runtime check (errors and warnings with their path)
@@ -40,15 +42,16 @@ apps/tablet/                 the app
   src/widgets/*Widget.tsx    one store connected to one ui component
   src/pages/*Page.tsx        a screen: layout of widgets
   src/shell/                 sidebar, tabs (tabs.ts hides unconfigured screens), setup screen
+  src/phone/                 the phone layout: its shell (header, five tabs, selectors) and its home page
   src/i18n/fr.ts, en.ts      every text of the interface; fr.ts defines the keys
   src/desktop.ts             the only file that knows about the desktop shell
-apps/desktop/                Tauri shell (Rust): a window around the tablet build, two commands, no UI code
+apps/desktop/                Tauri shell (Rust): a window around the tablet build, three commands, no UI code
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
                              the paddock.assign_account service, and the automations (schedules and modes):
                              automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket
 tests/                       tests of the integration inside a test Home Assistant (pytest)
 server/plex-info/            optional service (Python, Docker): read-only view of a Plex library for the Films screen
-tools/                       discover.ts, config-check.ts, config-export.ts, deploy.sh
+tools/                       discover.ts, config-check.ts, config-export.ts, check-private.ts, deploy.sh
 docs/en, docs/fr             user documentation, same pages in both languages
 paddock.example.yaml         generated from the example configuration: pnpm config:export --example
 ```
@@ -77,6 +80,7 @@ The layering rule: `ui` never imports `core`'s Home Assistant code and never kno
 | `pnpm config:export --example` | Regenerates `paddock.example.yaml` from `paddock.config.example.ts`. | no |
 | `pnpm dev` | The app at http://localhost:5173 with live reload. | signs in |
 | `pnpm typecheck` / `pnpm test` / `pnpm build` | TypeScript, Vitest, production build. | no |
+| `pnpm check:private` | Refuses tracked files that hold what looks like a token, a key, a home address, an e-mail. | no |
 | `pytest` | Tests of the integration (`pip install pytest-homeassistant-custom-component` first). | no |
 | `pnpm run deploy` | Builds, checks `paddock.yaml`, copies app + integration + `paddock.yaml` over SSH. | **writes — ask first** |
 | `pnpm desktop:dev` / `pnpm desktop:build` | Desktop app (needs Rust). | no |
@@ -116,6 +120,16 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   The wall tablet is slow: the water only moves by `transform` and `opacity`, each on its own element; the fire, whose
   outline has to change, is painted on a small canvas thirty times a second. A new background is driven by a prop
   of the tile (`heating`, `pumping`), never by an entity, and rests under `data-pd-still` and with reduced motion.
+- **Two layouts, one set of pages.** A narrow screen held upright gets the phone layout (`Stage` decides and sets
+  `data-pd-layout="phone"`; `?layout=phone` forces it). The pages, widgets and stores are the same: what differs is
+  written at the end of each CSS module, under the comment "Phone layout", as `:global([data-pd-layout='phone']) .x`.
+  On a phone the page scrolls, so anything dragged uses `touch-action: pan-y` and must not act on a mere touch;
+  every window becomes a sheet rising from the bottom (`Sheet`). Check a new tile or window at 393 px wide.
+- **Signing in** is a name and a password on Paddock's own screen (`shell/SetupScreen.tsx`, steps in
+  `core/src/ha/signin.ts`); what stays on the device is a long-lived token named after it, never the password.
+  Home Assistant only answers those requests to a page it serves: the desktop app sends them through its shell
+  (`sign_in_post`), and from any other address the browser goes to Home Assistant's own page and comes back.
+  `HA_URL=http://… pnpm dev` passes Home Assistant's addresses on, so the form can be tried from the dev server.
 - **Optional screens stay optional.** Code must work when an optional block of the configuration is absent.
 - **The integration** is the only Python that runs in Home Assistant. It reads YAML 1.1, where the keys `on`
   and `off` become booleans: `_named_keys` restores them. Keep that in mind for any new setting name.
@@ -123,7 +137,8 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
 - **Automations** have their shapes in two places that must agree: `core/src/domain/automations.ts` (interface)
   and `custom_components/paddock/automations_model.py` (what Home Assistant accepts and runs). A websocket command
   never uses the field `id`: it is the number of the message itself.
-- Before finishing: `pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
+- Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
+  An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 
 ## Things that are easy to get wrong
 

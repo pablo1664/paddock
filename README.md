@@ -1,7 +1,7 @@
 # Paddock
 
 **A wall-tablet interface for Home Assistant** — lights, shutters, heating, cameras, music, cinema, energy,
-schedules and modes — that also runs as a desktop app on Mac, Windows and Linux.
+schedules and modes — that also runs on a phone, and as a desktop app on Mac, Windows and Linux.
 
 [Lire en français](README.fr.md)
 
@@ -65,12 +65,13 @@ checks it. Other assistants read [AGENTS.md](AGENTS.md), which explains the repo
 | What each screen needs | [modules.md](docs/en/modules.md) | [modules.md](docs/fr/modules.md) |
 | Schedules and modes | [automations.md](docs/en/automations.md) | [automations.md](docs/fr/automations.md) |
 | Setting up the tablet | [tablet.md](docs/en/tablet.md) | [tablet.md](docs/fr/tablet.md) |
+| On a phone | [phone.md](docs/en/phone.md) | [phone.md](docs/fr/phone.md) |
 | Accounts, security, access from outside | [security.md](docs/en/security.md) | [security.md](docs/fr/security.md) |
 
 ## Desktop app (Mac, Windows, Linux)
 
 The same interface in a window on your computer: `apps/desktop` is a small [Tauri](https://tauri.app) shell (Rust)
-around the tablet build. At first launch it asks for your Home Assistant address and a long-lived token,
+around the tablet build. At first launch it asks for your Home Assistant address, a username and a password,
 then reads the same `paddock.yaml` as the tablet.
 
 ```bash
@@ -90,7 +91,7 @@ the window remembers its size, and there is no screensaver.
 ## Working on the code
 
 ```bash
-pnpm dev          # http://localhost:5173 — asks for your Home Assistant address and a token
+pnpm dev          # http://localhost:5173 — asks for your Home Assistant address, then to sign in
 pnpm test         # rules of the home (Vitest)
 pnpm typecheck
 pnpm build        # apps/tablet/dist

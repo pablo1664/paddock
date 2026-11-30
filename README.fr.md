@@ -1,7 +1,7 @@
 # Paddock
 
 **Une interface de tablette murale pour Home Assistant** — lumières, volets, chauffage, caméras, musique, cinéma,
-énergie, horaires et modes — qui tourne aussi en application de bureau sur Mac, Windows et Linux.
+énergie, horaires et modes — qui tourne aussi sur un téléphone, et en application de bureau sur Mac, Windows et Linux.
 
 [Read in English](README.md)
 
@@ -66,13 +66,14 @@ vraies entités et le vérifie. Les autres assistants lisent [AGENTS.md](AGENTS.
 | Ce dont chaque écran a besoin | [modules.md](docs/fr/modules.md) | [modules.md](docs/en/modules.md) |
 | Horaires et modes | [automations.md](docs/fr/automations.md) | [automations.md](docs/en/automations.md) |
 | Régler la tablette | [tablet.md](docs/fr/tablet.md) | [tablet.md](docs/en/tablet.md) |
+| Sur un téléphone | [phone.md](docs/fr/phone.md) | [phone.md](docs/en/phone.md) |
 | Comptes, sécurité, accès de l'extérieur | [security.md](docs/fr/security.md) | [security.md](docs/en/security.md) |
 
 ## Application de bureau (Mac, Windows, Linux)
 
 La même interface dans une fenêtre de votre ordinateur : `apps/desktop` est une petite coque [Tauri](https://tauri.app) (Rust)
-autour de l'application de la tablette. Au premier lancement, elle demande l'adresse de Home Assistant et un jeton
-longue durée, puis lit le même `paddock.yaml` que la tablette.
+autour de l'application de la tablette. Au premier lancement, elle demande l'adresse de Home Assistant, un nom d'utilisateur
+et un mot de passe, puis lit le même `paddock.yaml` que la tablette.
 
 ```bash
 pnpm desktop:dev     # la fenêtre, avec rechargement à chaud

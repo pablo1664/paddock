@@ -1,6 +1,7 @@
 import '@paddock/ui/styles.css'
-import { hasCredentials, loadCredentials, type PaddockConfig } from '@paddock/core'
+import { backFromSignIn, loadCredentials, returnFromSignIn, saveCredentials, type PaddockConfig } from '@paddock/core'
 import { applyConfig, cachedConfig, receiveConfig } from './config'
+import { deviceName } from './device'
 import { ha } from './ha'
 
 /**
@@ -8,9 +9,14 @@ import { ha } from './ha'
  * they read the configuration when their modules are evaluated.
  */
 async function boot() {
+  // back from Home Assistant's own sign-in page (see the setup screen): this device gets its token
+  if (backFromSignIn()) {
+    const signedIn = await returnFromSignIn(deviceName())
+    if (signedIn) saveCredentials(signedIn)
+  }
   const credentials = loadCredentials()
   const forced = ['#reglages', '#settings'].includes(location.hash)
-  if (hasCredentials(credentials) && !forced) {
+  if (credentials.url && credentials.token && !forced) {
     try {
       await ha.connect(credentials)
       // paddock.yaml with a mistake the screens cannot live with: same fallback as when it cannot be read

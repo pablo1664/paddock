@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { hasCredentials, loadCredentials, saveCredentials, validateConfig, type Credentials, type PaddockConfig } from '@paddock/core'
+import { loadCredentials, saveCredentials, validateConfig, type Credentials, type PaddockConfig } from '@paddock/core'
 import { cachedConfig, configProblems, configSource } from '../config'
 import { ha } from '../ha'
 import { t } from '../i18n'
@@ -59,7 +59,7 @@ export function startConnection() {
   const credentials = loadCredentials()
   const forced = ['#reglages', '#settings'].includes(location.hash)
   if (forced) history.replaceState(null, '', location.pathname + location.search)
-  if (!hasCredentials(credentials) || forced) {
+  if (!credentials.url || !credentials.token || forced) {
     useConnection.setState({ setupOpen: true })
     return
   }

@@ -36,8 +36,7 @@ export function EnergyChart(p: EnergyChartProps) {
         <span className={styles.scale}>{p.scaleLabel}</span>
       </div>
       <div className={styles.plot}>
-        {/* drawn in a width × height box, stretched to the room the card has (the page may have a row under its top row) */}
-        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={styles.svg}>
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={styles.svg}>
           <path d={`M0 0 H${width} M0 ${(height / 3).toFixed(1)} H${width} M0 ${((height * 2) / 3).toFixed(1)} H${width} M0 ${height} H${width}`} className={styles.grid} />
           {p.productionLabel && <path d={p.area} className={styles.area} />}
           {p.productionLabel && <path d={p.production} pathLength={1} className={styles.prod} />}
