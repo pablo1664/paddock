@@ -1,3 +1,4 @@
+import { useEscape } from '../../hooks/useEscape'
 import { Icon } from '../Icon/Icon'
 import { CloseButton, Sheet } from '../Sheet/Sheet'
 import styles from './ClimatePanel.module.css'
@@ -44,6 +45,7 @@ function Choices({ items, onPick, big }: { items: ClimateChoice[]; onPick: (id: 
 
 /** One room's thermostat in full: setpoint, mode (heat, cool…) and fan speed. Opened from its tile. */
 export function ClimatePanel(p: ClimatePanelProps) {
+  useEscape(p.onClose)
   return (
     <Sheet onClose={p.onClose} frame={{ top: 80, bottom: 'auto', left: 320, right: 40 }} className={styles.panel}>
       <header className={styles.header}>

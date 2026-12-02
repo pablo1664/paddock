@@ -6,6 +6,7 @@
 
 export interface LightConfig {
   id: string
+  /** A `light.` entity, or a `switch.` / `input_boolean.` for a lamp on a plain relay (shown as a simple switch). */
   entity: string
   name: string
   room: string
@@ -13,6 +14,11 @@ export interface LightConfig {
   icon: string
   /** Optional occupancy sensor shown as "· presence" on the tile. */
   presence?: string
+  /**
+   * `false`: a simple switch on the wall, even for a lamp that could dim.
+   * Without it, Paddock looks at what Home Assistant says the lamp can do.
+   */
+  dimmable?: boolean
 }
 
 export interface SceneConfig {
@@ -28,6 +34,8 @@ export type LightingRow = { type: 'room'; room: string } | { type: 'scenes' }
 export interface PersonConfig {
   name: string
   entity: string
+  /** 'initials' (the default): the letter. 'photo': the person's Home Assistant picture, when there is one. */
+  avatar?: 'photo' | 'initials'
 }
 
 export interface CalendarConfig {
@@ -52,6 +60,8 @@ export interface CoverConfig {
   entity: string
   name: string
   group: string
+  /** A window that opens (roof window…): only moved from its own tile, never by "open / close all". */
+  window?: boolean
 }
 
 export interface ClimateConfig {
@@ -124,6 +134,12 @@ export interface SpeakerConfig {
   name: string
   /** Players grouped with it before playing (e.g. the second HomePod of a stereo pair). */
   members?: string[]
+  /**
+   * What it looks like on the Music screen: a Material Symbols name (`speaker`, `speaker_group`, `tv`…)
+   * or one of Paddock's own: `round_speaker`, `round_speaker_pair`.
+   * Without it: two speakers when `members` is set, one otherwise.
+   */
+  icon?: string
 }
 
 export interface MusicConfig {
@@ -154,6 +170,11 @@ export interface EnergyConfig {
   batteryCapacityKwh?: number
   /** Shown under the battery when there is no capacity, e.g. "Virtual battery" */
   batteryNote?: string
+  /**
+   * For a battery without capacity: the kWh at which its card looks full (the level is drawn in its background).
+   * Default 100.
+   */
+  batteryScaleKwh?: number
   /** Cumulative energy sensors (kWh) */
   solar?: string
   grid?: string
@@ -175,6 +196,11 @@ export interface DeviceConfig {
   /** Status texts, e.g. "Filtering" / "Stopped" */
   on: string
   off: string
+  /**
+   * A `select` or `input_select` with two to five options (e.g. On / Auto / Off): the tile then shows them as one
+   * button with several states, in place of its switch. What each state does is set up in Home Assistant.
+   */
+  mode?: string
 }
 
 export interface OutdoorConfig {
@@ -340,6 +366,7 @@ export interface AutomationsConfig {
   /**
    * false: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear,
    * and Home Assistant refuses to save or run any (useful when Home Assistant's own automations already drive the home).
+   * A time range already started when it is turned off still ends, so what it switched on does not stay on.
    */
   enabled: boolean
 }
@@ -358,10 +385,10 @@ export interface PaddockConfig {
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
-  /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
-  homeAfterMinutes?: number
   /** Schedules and modes made on the wall; on when absent. */
   automations?: AutomationsConfig
+  /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
+  homeAfterMinutes?: number
   home: {
     summary?: string
     climate?: ClimateConfig

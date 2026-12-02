@@ -15,8 +15,8 @@
 |---|---|---|
 | `locale` | required | `en` or `fr`: language of the interface. |
 | `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). `0`: never a screensaver, the page shown stays (the clock button still opens it on demand). |
+| `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run; a time range already started still ends). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.6.0 or later. Default: on. |
 | `homeAfterMinutes` | optional | Minutes without a touch before going back to the Home page, panels closed (tablet only). Without it, the page shown stays. |
-| `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.5.0 or later. Default: on. |
 
 ## home — the home page
 
@@ -51,19 +51,19 @@
 
 | Setting | | |
 |---|---|---|
-| `lighting.lights[]` | required, can be empty | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile). Empty (`[]`): the Lighting screen is hidden. |
+| `lighting.lights[]` | required, can be empty | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile) and `dimmable: false` (a plain switch, even for a lamp that could dim). `entity` is a `light`, or a `switch` / `input_boolean` for a lamp on a plain relay: the tile is then a switch, without a percentage. A `light` Home Assistant can only turn on and off is recognised by itself. Without lights or scenes, the Lighting screen is hidden. |
 | `lighting.scenes[]` | required, may be empty | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes and "all off" row. |
 
 ## covers — shutters
 
-`covers[]`: `id`, `entity` (`cover`), `name`, `group` (shutters with the same group are shown and moved together).
+`covers[]`: `id`, `entity` (`cover`), `name`, `group` (shutters with the same group are shown and moved together). Optional: `window: true` for a window that opens (roof window…): only its own tile moves it, never "Open all / Close all" nor "Close the shutters".
 
 ## people, calendars, sidebar
 
 | Setting | | |
 |---|---|---|
-| `people[]` | required, may be empty | `name`, `entity` (`person`). |
+| `people[]` | required, may be empty | `name`, `entity` (`person`); optional `avatar`: `initials` (the default: the first letter of the name) or `photo` (the person's Home Assistant picture, when there is one; the letter otherwise). |
 | `calendars[]` | required, may be empty | `entity` (`calendar`), `name`; optional `source` (e.g. "iCloud") and `people` (initials shown on every event). |
 | `sidebar.weather` | optional | `weather` entity. |
 | `sidebar.sun` | optional | Usually `sun.sun`. |
@@ -87,7 +87,7 @@
 | Setting | | |
 |---|---|---|
 | `music.player` | required | Default Music Assistant player. |
-| `music.speakers[]` | required | `entity`, `name`; optional `members` (players grouped with it, e.g. the second speaker of a stereo pair). |
+| `music.speakers[]` | required | `entity`, `name`; optional `members` (players grouped with it, e.g. the second speaker of a stereo pair) and `icon` (what it looks like: a [Material Symbols](https://fonts.google.com/icons) name such as `speaker`, `speaker_group`, `tv`, or Paddock's own `round_speaker`, `round_speaker_pair`). |
 | `music.playlist` | optional | Name of the playlist shown in the queue. |
 
 ## movies (optional block) — needs plex-info, see modules.md
@@ -114,10 +114,11 @@
 
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
+`batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
 `autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA),
 `gas` (cumulative gas sensor in kWh), `tempo` (see below).
-Only what is configured is shown: without `solar`, `autonomy` and `selfConsumption`, no gauges; without `battery`, no battery;
-the chart then only draws the consumption.
+Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
+without `battery`, no battery; without `solar`, the chart only draws the consumption.
 
 Gas meters often report a day or two late: the screen shows the last day known, with its date.
 
@@ -154,7 +155,7 @@ Paddock's automations (schedules and modes) cannot act on the devices of this sc
 | Setting | | |
 |---|---|---|
 | `outdoor.pool` | optional | Pool temperature sensor. |
-| `outdoor.poolDevice` | optional | Big tile under the pool: `entity`, `name`, `icon`, `on` and `off` (status texts, e.g. "Filtering" / "Stopped"). |
+| `outdoor.poolDevice` | optional | Big tile under the pool: `entity`, `name`, `icon`, `on` and `off` (status texts, e.g. "Filtering" / "Stopped"). Optional: `mode`, a `select` or `input_select` with two to five options (e.g. On / Auto / Off), shown as one button with several states in place of the switch; see [modules.md](modules.md). |
 | `outdoor.devices[]` | required, may be empty | Same fields, one tile each. |
 
 ## cleaning (optional block)

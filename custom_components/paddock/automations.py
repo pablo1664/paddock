@@ -23,9 +23,22 @@ from homeassistant.helpers.event import (
     async_track_time_change,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
-from .automations_model import Invalid, allowed_entities, clean, enabled, people, presence_event, runs_on, service_calls
+from .automations_model import (
+    Invalid,
+    allowed_entities,
+    clean,
+    conditions_met,
+    enabled,
+    people,
+    presence_event,
+    runs_on,
+    service_calls,
+    started_since,
+    watched_entities,
+)
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,10 +79,15 @@ class Automations:
     # ---------- what the interface asks ----------
 
     async def async_save(self, item: Any) -> dict[str, Any]:
-        config = await self._config()
-        if not enabled(config):
+        if not enabled(await self._config()):
             raise Invalid("disabled")
-        cleaned = clean(item, allowed_entities(config))
+        if isinstance(item, dict) and "conditions" not in item:
+            # an interface from before conditions existed (an app not yet updated, a page still cached)
+            # pauses or renames an automation without knowing about them: they stay
+            known = next((i for i in self.items if i["id"] == item.get("id")), None)
+            if known and "conditions" in known:
+                item = {**item, "conditions": known["conditions"], "match": known.get("match")}
+        cleaned = clean(item, allowed_entities(await self._config()))
         previous = next((i for i in self.items if i["id"] == cleaned["id"]), None)
         if previous and "last_run" in previous:
             cleaned["last_run"] = previous["last_run"]
@@ -99,10 +117,7 @@ class Automations:
     # ---------- running ----------
 
     async def _run(self, item: dict[str, Any], reverse: bool = False) -> None:
-        config = await self._config()
-        if not enabled(config):
-            return
-        allowed = allowed_entities(config)
+        allowed = allowed_entities(await self._config())
         for domain, service, data in service_calls(item["actions"], allowed, reverse):
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=False)
@@ -112,8 +127,34 @@ class Automations:
             item["last_run"] = dt_util.utcnow().isoformat()
         await self._changed(reschedule=False)
 
-    def _due(self, item: dict[str, Any]) -> bool:
-        return item["enabled"] and runs_on(item["trigger"], dt_util.now().weekday())
+    async def _due(self, item: dict[str, Any]) -> bool:
+        """Switched on, on one of its days, and with its conditions holding right now."""
+        now = dt_util.now()
+        if not item["enabled"] or not runs_on(item["trigger"], now.weekday()):
+            return False
+        conditions = item.get("conditions")
+        if not conditions:
+            return True
+        try:
+            # from the position of the home, like the sunrise and sunset triggers: no sun entity is needed
+            sun_up: bool | None = is_up(self.hass)
+        except Exception:  # noqa: BLE001 - no position set: day and night are unknown, such a condition does not hold
+            sun_up = None
+        states: dict[str, str] = {}
+        if any(c["type"] == "device" for c in conditions):
+            # paddock.yaml as it is today: a device taken out of it is not looked at any more
+            for entity in watched_entities(conditions, allowed_entities(await self._config())):
+                if (state := self.hass.states.get(entity)) is not None:
+                    states[entity] = state.state
+        home = self._count_home() if self._people else None
+        return conditions_met(conditions, home, sun_up, now.hour * 60 + now.minute, states, item.get("match") == "any")
+
+    def _ends(self, item: dict[str, Any]) -> bool:
+        """Does the end of this time range run? It is not tied to the day (a range started on Friday evening
+        ends on Saturday morning); with conditions, only when the start ran."""
+        if not item["enabled"]:
+            return False
+        return not item.get("conditions") or started_since(item.get("last_run"), item["trigger"]["at"], dt_util.now())
 
     async def _changed(self, reschedule: bool) -> None:
         self._store.async_delay_save(lambda: {"items": self.items}, 1)
@@ -126,7 +167,6 @@ class Automations:
         """Set every timer again from the current list (cheap: a home has a handful of automations)."""
         self.async_stop()
         config = await self._config()
-        # turned off in paddock.yaml: the timers stay set but _run does nothing, so turning them on again needs no restart
         self._people = people(config)
         self._home = self._count_home()
 
@@ -158,11 +198,21 @@ class Automations:
         @callback
         def fire() -> None:
             item = next((i for i in self.items if i["id"] == identifier), None)
-            # the end of a range is not tied to the day: a range started on Friday evening ends on Saturday morning
-            if item is not None and (self._due(item) if not reverse else item["enabled"]):
-                self.hass.async_create_task(self._run(item, reverse))
+            if item is not None:
+                self.hass.async_create_task(self._triggered(item, reverse))
 
         return fire
+
+    async def _triggered(self, item: dict[str, Any], reverse: bool = False) -> None:
+        """Its moment has come: runs it if it is due (or, at the end of a range, if the range is to end)."""
+        if not enabled(await self._config()):
+            # turned off in paddock.yaml: nothing starts, but a time range that had started still ends,
+            # so what it switched on is not left on
+            if reverse and item["enabled"] and started_since(item.get("last_run"), item["trigger"]["at"], dt_util.now()):
+                await self._run(item, reverse)
+            return
+        if self._ends(item) if reverse else await self._due(item):
+            await self._run(item, reverse)
 
     def _count_home(self) -> int:
         return sum(1 for entity in self._people if (state := self.hass.states.get(entity)) is not None and state.state == "home")
@@ -174,8 +224,8 @@ class Automations:
         if happened is None:
             return
         for item in self.items:
-            if item["trigger"]["type"] == "presence" and item["trigger"]["event"] == happened and self._due(item):
-                self.hass.async_create_task(self._run(item))
+            if item["trigger"]["type"] == "presence" and item["trigger"]["event"] == happened:
+                self.hass.async_create_task(self._triggered(item))
 
 
 # ---------- websocket commands (any signed-in user: see the security page of the documentation) ----------

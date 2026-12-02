@@ -16,7 +16,7 @@ export function HomePage() {
       <AlertsWidget />
       <SummaryWidget />
       <div className={gateCard ? styles.main : `${styles.main} ${styles.single}`}>
-        {config.home.climate ? <ThermostatWidget /> : <HomeHeatingWidget wide={!gateCard} />}
+        {config.home.climate ? <ThermostatWidget /> : <HomeHeatingWidget wide={!gateCard} compact={gateCard} />}
         {gateCard && <GateWidget />}
       </div>
       <div className={styles.quick}>

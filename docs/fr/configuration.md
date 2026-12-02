@@ -15,8 +15,8 @@
 |---|---|---|
 | `locale` | obligatoire | `fr` ou `en` : langue de l'interface. |
 | `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). `0` : jamais d'écran de veille, la page affichée reste (le bouton horloge l'ouvre quand même à la demande). |
+| `automations.enabled` | facultatif | `false` : pas d'horaires ni de modes créés sur le mur. L'onglet Automatisations et les pastilles des tuiles disparaissent, et Home Assistant refuse d'en enregistrer ou d'en lancer (les existants sont gardés, mais ne s'exécutent plus ; une plage horaire déjà commencée va jusqu'à sa fin). Utile quand les automatisations de Home Assistant pilotent déjà la maison. Le refus côté Home Assistant demande l’intégration 0.6.0 ou plus. Par défaut : activés. |
 | `homeAfterMinutes` | facultatif | Minutes sans toucher avant de revenir à l'accueil, panneaux fermés (tablette seulement). Sans ce réglage, la page affichée reste. |
-| `automations.enabled` | facultatif | `false` : pas d'horaires ni de modes créés sur le mur. L'onglet Automatisations et les pastilles des tuiles disparaissent, et Home Assistant refuse d'en enregistrer ou d'en lancer (les existants sont gardés, mais ne s'exécutent plus). Utile quand les automatisations de Home Assistant pilotent déjà la maison. Le refus côté Home Assistant demande l’intégration 0.5.0 ou plus. Par défaut : activés. |
 
 ## home — la page d'accueil
 
@@ -51,19 +51,19 @@
 
 | Réglage | | |
 |---|---|---|
-| `lighting.lights[]` | obligatoire, peut être vide | `id` (court, unique), `entity`, `name`, `room`, `icon` ; `presence` facultatif (capteur de présence affiché sur la tuile). Vide (`[]`) : l'écran Éclairage est masqué. |
+| `lighting.lights[]` | obligatoire, peut être vide | `id` (court, unique), `entity`, `name`, `room`, `icon` ; facultatifs : `presence` (capteur de présence affiché sur la tuile) et `dimmable: false` (simple interrupteur, même pour une lampe qui pourrait varier). `entity` est une `light`, ou un `switch` / `input_boolean` pour une lampe sur un simple relais : la tuile est alors un interrupteur, sans pourcentage. Une `light` que Home Assistant ne sait qu'allumer et éteindre est reconnue toute seule. Sans lumière ni scène, l'écran Éclairage est masqué. |
 | `lighting.scenes[]` | obligatoire, peut être vide | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | obligatoire | Disposition de la page, de haut en bas : `{ type: room, room: <nom> }` pour une rangée de lumières, `{ type: scenes }` pour la rangée des scènes et de « tout éteindre ». |
 
 ## covers — les volets
 
-`covers[]` : `id`, `entity` (`cover`), `name`, `group` (les volets d'un même groupe sont affichés et commandés ensemble).
+`covers[]` : `id`, `entity` (`cover`), `name`, `group` (les volets d'un même groupe sont affichés et commandés ensemble). Facultatif : `window: true` pour une fenêtre qui s'ouvre (fenêtre de toit…) : elle n'est commandée que depuis sa propre tuile, jamais par « Tout ouvrir / Tout fermer » ni « Fermer les volets ».
 
 ## people, calendars, sidebar
 
 | Réglage | | |
 |---|---|---|
-| `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`). |
+| `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`) ; facultatif : `avatar`, `initials` (par défaut : l'initiale du prénom) ou `photo` (la photo de la personne dans Home Assistant si elle existe, sinon l'initiale). |
 | `calendars[]` | obligatoire, peut être vide | `entity` (`calendar`), `name` ; facultatifs : `source` (par exemple « iCloud ») et `people` (initiales affichées sur chaque événement). |
 | `sidebar.weather` | facultatif | Entité `weather`. |
 | `sidebar.sun` | facultatif | En général `sun.sun`. |
@@ -87,7 +87,7 @@
 | Réglage | | |
 |---|---|---|
 | `music.player` | obligatoire | Lecteur Music Assistant par défaut. |
-| `music.speakers[]` | obligatoire | `entity`, `name` ; `members` facultatif (lecteurs groupés avec lui, par exemple la seconde enceinte d'une paire stéréo). |
+| `music.speakers[]` | obligatoire | `entity`, `name` ; facultatifs : `members` (lecteurs groupés avec lui, par exemple la seconde enceinte d'une paire stéréo) et `icon` (son aspect : un nom [Material Symbols](https://fonts.google.com/icons) comme `speaker`, `speaker_group`, `tv`, ou ceux de Paddock, `round_speaker`, `round_speaker_pair`). |
 | `music.playlist` | facultatif | Nom de la playlist affichée dans la file. |
 
 ## movies — les films (bloc facultatif), avec plex-info, voir modules.md
@@ -114,10 +114,11 @@
 
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
+`batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
 `autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée du réseau, en W, kW ou VA),
 `gas` (capteur de gaz en kWh cumulés), `tempo` (voir ci-dessous).
-Seuls les blocs configurés s'affichent : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ; sans `battery`, pas de batterie ;
-le graphique ne trace alors que la consommation.
+Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
+sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 
 Le compteur de gaz remonte souvent ses relevés avec un ou deux jours de retard : l'écran montre le dernier jour connu, avec sa date.
 
@@ -154,7 +155,7 @@ Les automatisations de Paddock (horaires et modes) ne peuvent pas agir sur les a
 | Réglage | | |
 |---|---|---|
 | `outdoor.pool` | facultatif | Capteur de température de la piscine. |
-| `outdoor.poolDevice` | facultatif | Grande tuile sous la piscine : `entity`, `name`, `icon`, `on` et `off` (textes d'état, par exemple « Filtration en cours » / « Arrêtée »). |
+| `outdoor.poolDevice` | facultatif | Grande tuile sous la piscine : `entity`, `name`, `icon`, `on` et `off` (textes d'état, par exemple « Filtration en cours » / « Arrêtée »). Facultatif : `mode`, un `select` ou `input_select` de deux à cinq options (par exemple Marche / Auto / Arrêt), affiché comme un bouton à plusieurs états à la place de l'interrupteur ; voir [modules.md](modules.md). |
 | `outdoor.devices[]` | obligatoire, peut être vide | Mêmes champs, une tuile chacun. |
 
 ## cleaning — le ménage (bloc facultatif)

@@ -7,7 +7,9 @@ import { IndoorWidget, PoolWidget } from '../widgets/IndoorWidget'
 import { MiniPlayerWidget } from '../widgets/MiniPlayerWidget'
 import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
 import { SummaryWidget } from '../widgets/SummaryWidget'
+import { HomeHeatingWidget } from '../widgets/HomeHeatingWidget'
 import { ThermostatWidget } from '../widgets/ThermostatWidget'
+import { config } from '../config'
 import { WeatherWidget } from '../widgets/WeatherWidget'
 import styles from './PhoneHome.module.css'
 
@@ -24,12 +26,18 @@ export function PhoneHome() {
         <IndoorWidget />
         <PoolWidget />
       </section>
-      <div className={styles.thermostat}>
-        <ThermostatWidget />
-      </div>
-      <div className={styles.gate}>
-        <GateWidget />
-      </div>
+      {config.home.climate ? (
+        <div className={styles.thermostat}>
+          <ThermostatWidget />
+        </div>
+      ) : (
+        <HomeHeatingWidget wide compact />
+      )}
+      {config.home.gate?.place !== 'quick' && (
+        <div className={styles.gate}>
+          <GateWidget />
+        </div>
+      )}
       <div className={styles.quick}>
         <QuickActionsWidget />
       </div>

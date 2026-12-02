@@ -124,3 +124,17 @@
   background: var(--pd-accent);
   color: var(--pd-on-accent);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  padding: 18px 16px 28px;
+}
+
+:global([data-pd-layout='phone']) .stepper {
+  gap: 18px;
+}
+
+:global([data-pd-layout='phone']) .choice {
+  padding: 0 14px;
+  font-size: 15px;
+}

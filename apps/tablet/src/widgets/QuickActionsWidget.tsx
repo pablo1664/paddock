@@ -1,5 +1,5 @@
 import { QuickAction } from '@paddock/ui'
-import { countLit, isOpen, pauseCall } from '@paddock/core'
+import { bulkCovers, countLit, isOpen, pauseCall } from '@paddock/core'
 import { config } from '../config'
 import { ha } from '../ha'
 import { t } from '../i18n'
@@ -22,7 +22,7 @@ const done = createHold<boolean>()
 
 export function QuickActionsWidget() {
   const lights = useLightList(config.lighting.lights)
-  const covers = useCoverList()
+  const covers = bulkCovers(useCoverList())
   const lit = lights.filter((l) => l.on && l.available).map((l) => l.id)
   const cine = useCinema(lit)
   const video = useEntity(config.home.cinema?.player?.media)
@@ -57,7 +57,7 @@ export function QuickActionsWidget() {
           icon="power_settings_new"
           label={t('quick.allOff')}
           detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
-          state={offDone ? 'done' : 'idle'}
+          state={offDone ? 'done' : devicesOn ? 'ready' : 'quiet'}
           onPress={allOff}
         />
       )}
@@ -65,7 +65,7 @@ export function QuickActionsWidget() {
         icon="blinds_closed"
         label={t('quick.closeCovers')}
         detail={coversDone ? t('quick.done') : openCovers ? t('quick.coversOpen', { n: openCovers }) : t('quick.allClosed')}
-        state={coversDone ? 'done' : 'idle'}
+        state={coversDone ? 'done' : openCovers ? 'ready' : 'quiet'}
         onPress={() => {
           moveCovers(covers, 'down')
           done.hold('covers', true, 1800)

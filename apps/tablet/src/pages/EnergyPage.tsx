@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
-import { chartPaths, numericState, sumKwh } from '@paddock/core'
+import { batteryLevel, chartPaths, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
@@ -41,6 +41,7 @@ export function EnergyPage() {
   const gridNow = useTween(power?.value ?? chart.gridNow, 200, 0.005, 0).value
   const gasKwh = useTween(gas?.kwh ?? 0, 200, 0.005, 0).value
   const capacity = cfg.batteryCapacityKwh
+  const level = batteryLevel(batteryKwh, cfg)
   const percent = capacity ? Math.max(0, Math.min(100, Math.round((batteryKwh / capacity) * 100))) : undefined
   const gasDay = gas ? new Date(gas.start).toLocaleDateString(config.locale === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : null
 
@@ -67,10 +68,10 @@ export function EnergyPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.top} style={{ gridTemplateColumns: `repeat(${Math.max(1, blocks)}, minmax(0, 1fr))` }}>
+      <div className={styles.top} style={{ '--blocks': Math.max(1, blocks) } as CSSProperties}>
         {hasRates && <RingGauge label={t('energy.autonomy')} value={day?.autonomy ?? autonomySensor} />}
         {hasRates && <RingGauge label={t('energy.selfConsumption')} value={day?.selfConsumption ?? selfSensor} />}
-        {hasBattery && <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} percent={percent} />}
+        {hasBattery && <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />}
         {!below && tempo}
         {stats.length > 0 && <div className={styles.stats}>{stats}</div>}
       </div>

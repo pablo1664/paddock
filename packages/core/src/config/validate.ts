@@ -48,7 +48,7 @@ const map = (of: Rule): Rule => ({ kind: 'map', of })
 const obj = (shape: Shape): Rule => ({ kind: 'object', shape })
 const opt = (rule: Rule): Rule => ({ kind: 'optional', rule })
 
-const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str })
+const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str, mode: opt(ent('select', 'input_select')) })
 const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 
 const indoorRoom = obj({ label: str, icon: str, tone: choice('accent', 'blue'), temperature: ent('sensor'), humidity: opt(ent('sensor')) })
@@ -57,8 +57,8 @@ const SHAPE: Shape = {
   tablets: opt(map(obj({ indoor: opt(list(indoorRoom)), homeActions: opt(list(str)) }))),
   locale: choice('fr', 'en'),
   idleMinutes: num,
-  homeAfterMinutes: opt(num),
   automations: opt(obj({ enabled: bool })),
+  homeAfterMinutes: opt(num),
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
@@ -82,7 +82,7 @@ const SHAPE: Shape = {
       people: opt(list(obj({ name: str, sensor: ent('binary_sensor') }))),
     }),
   }),
-  covers: list(obj({ id: str, entity: ent('cover'), name: str, group: str })),
+  covers: list(obj({ id: str, entity: ent('cover'), name: str, group: str, window: opt(bool) })),
   movies: opt(
     obj({
       server: str,
@@ -119,7 +119,7 @@ const SHAPE: Shape = {
   music: opt(
     obj({
       player: ent('media_player'),
-      speakers: list(obj({ entity: ent('media_player'), name: str, members: opt(list(ent('media_player'))) })),
+      speakers: list(obj({ entity: ent('media_player'), name: str, members: opt(list(ent('media_player'))), icon: opt(str) })),
       playlist: opt(str),
     }),
   ),
@@ -130,6 +130,7 @@ const SHAPE: Shape = {
       battery: opt(ent('sensor')),
       batteryCapacityKwh: opt(num),
       batteryNote: opt(str),
+      batteryScaleKwh: opt(num),
       solar: opt(ent('sensor')),
       grid: opt(ent('sensor')),
       green: opt(ent('sensor')),
@@ -203,10 +204,10 @@ const SHAPE: Shape = {
   ),
   lighting: obj({
     rows: list(obj({ type: choice('room', 'scenes'), room: opt(str) })),
-    lights: list(obj({ id: str, entity: ent('light'), name: str, room: str, icon: str, presence: opt(ent('binary_sensor')) })),
+    lights: list(obj({ id: str, entity: ent('light', 'switch', 'input_boolean'), name: str, room: str, icon: str, presence: opt(ent('binary_sensor')), dimmable: opt(bool) })),
     scenes: list(obj({ id: str, entity: ent('scene'), name: str, icon: str })),
   }),
-  people: list(obj({ name: str, entity: ent('person') })),
+  people: list(obj({ name: str, entity: ent('person'), avatar: opt(choice('photo', 'initials')) })),
   calendars: list(obj({ entity: ent('calendar'), name: str, source: opt(str), people: opt(str) })),
   sidebar: obj({
     weather: opt(ent('weather')),

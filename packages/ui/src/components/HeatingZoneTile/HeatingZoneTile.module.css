@@ -195,3 +195,12 @@
   font-weight: 700;
   color: var(--pd-text-3);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .tile {
+  padding: 14px 16px;
+}
+
+:global([data-pd-layout='phone']) .current {
+  font-size: 52px;
+}

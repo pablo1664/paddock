@@ -8,10 +8,10 @@ import type { PaddockConfig } from '@paddock/core'
 export const config: PaddockConfig = {
   locale: 'en',
   idleMinutes: 2,
-  // Back to the Home page after 3 minutes without a touch
-  homeAfterMinutes: 3,
   // Schedules and modes made on the wall; `enabled: false` turns them off (tab, badges, and in Home Assistant)
   automations: { enabled: true },
+  // Back to the Home page after 3 minutes without a touch
+  homeAfterMinutes: 3,
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },
@@ -31,6 +31,7 @@ export const config: PaddockConfig = {
   },
   covers: [
     { id: 'living', entity: 'cover.living_room', name: 'Window', group: 'Living room' },
+    { id: 'skylight', entity: 'cover.living_room_skylight', name: 'Skylight', group: 'Living room', window: true },
     { id: 'bedroom', entity: 'cover.bedroom', name: 'Window', group: 'Bedroom' },
   ],
   movies: {
@@ -40,7 +41,7 @@ export const config: PaddockConfig = {
   },
   music: {
     player: 'media_player.living_room',
-    speakers: [{ entity: 'media_player.living_room', name: 'Living room' }, { entity: 'media_player.kitchen', name: 'Kitchen' }],
+    speakers: [{ entity: 'media_player.living_room', name: 'Living room' }, { entity: 'media_player.kitchen', name: 'Kitchen', icon: 'round_speaker' }],
     playlist: 'Favourites',
   },
   energy: {
@@ -61,7 +62,7 @@ export const config: PaddockConfig = {
   },
   outdoor: {
     pool: 'sensor.pool_temperature',
-    poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped' },
+    poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped', mode: 'input_select.pool_pump_mode' },
     devices: [{ entity: 'switch.garden_lights', name: 'Garden lights', icon: 'park', on: 'On', off: 'Off' }],
   },
   heating: {
@@ -160,7 +161,7 @@ export const config: PaddockConfig = {
       { id: 'tv', entity: 'light.tv', name: 'TV backlight', room: 'Living room', icon: 'tv' },
       { id: 'desk', entity: 'light.desk', name: 'Desk lamp', room: 'Office', icon: 'table_lamp' },
       { id: 'shelf', entity: 'light.shelf', name: 'Shelf', room: 'Office', icon: 'wb_iridescent' },
-      { id: 'pantry', entity: 'light.pantry', name: 'Pantry', room: 'Other', icon: 'lightbulb', presence: 'binary_sensor.pantry_occupancy' },
+      { id: 'pantry', entity: 'switch.pantry_light', name: 'Pantry', room: 'Other', icon: 'lightbulb', presence: 'binary_sensor.pantry_occupancy' },
     ],
     scenes: [
       { id: 'relax', entity: 'scene.relax', name: 'Relax', icon: 'wb_twilight' },
@@ -168,7 +169,7 @@ export const config: PaddockConfig = {
     ],
   },
   people: [
-    { name: 'Alex', entity: 'person.alex' },
+    { name: 'Alex', entity: 'person.alex', avatar: 'photo' },
     { name: 'Sam', entity: 'person.sam' },
   ],
   calendars: [{ entity: 'calendar.family', name: 'Family' }],

@@ -1,10 +1,34 @@
 .card {
+  position: relative;
+  overflow: hidden;
   border-radius: 28px;
   background: var(--pd-surface);
   padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+/* The charge, as the level of the card itself: it rises from the bottom like the fill of a light tile from the left */
+.level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--pd-done);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--pd-green) 45%, transparent);
+  transition: height 0.9s var(--pd-ease-out);
+}
+
+.level[data-empty],
+.level[data-full] {
+  box-shadow: none;
+}
+
+/* above the level */
+.title,
+.body {
+  position: relative;
 }
 
 .title {
@@ -41,26 +65,39 @@
   margin-top: 6px;
 }
 
-.bar {
-  height: 14px;
-  border-radius: 999px;
-  background: var(--pd-bar);
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--pd-green);
-}
-
 .percent {
-  font-size: 14px;
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  font-size: 15px;
   font-weight: 700;
-  margin-top: 8px;
+  color: var(--pd-green-text);
 }
 
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* half the width of the phone: a smaller figure, and its unit goes under it when the two do not fit */
+:global([data-pd-layout='phone']) .card {
+  padding: 14px 16px 16px;
+}
+
+:global([data-pd-layout='phone']) .value {
+  flex-wrap: wrap;
+  column-gap: 5px;
+}
+
 :global([data-pd-layout='phone']) .big {
-  font-size: 44px;
+  font-size: 40px;
+}
+
+:global([data-pd-layout='phone']) .unit {
+  font-size: 15px;
+}
+
+:global([data-pd-layout='phone']) .note {
+  font-size: 13px;
+}
+
+:global([data-pd-layout='phone']) .percent {
+  top: 14px;
+  right: 16px;
 }

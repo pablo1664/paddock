@@ -54,3 +54,28 @@
 .action > button {
   min-width: 0;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* one room per line, each its own height */
+:global([data-pd-layout='phone']) .zones {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 208px;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .column {
+  border-radius: 28px;
+  padding: 12px;
+  overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .actions {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(108px, auto);
+}

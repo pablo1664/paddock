@@ -1,9 +1,9 @@
 # Paddock — example settings. Copy to paddock.yaml next to configuration.yaml and put your own entity ids.
 locale: en
 idleMinutes: 2
-homeAfterMinutes: 3
 automations:
   enabled: true
+homeAfterMinutes: 3
 home:
   summary: input_text.daily_summary
   climate:
@@ -39,6 +39,11 @@ covers:
     entity: cover.living_room
     name: Window
     group: Living room
+  - id: skylight
+    entity: cover.living_room_skylight
+    name: Skylight
+    group: Living room
+    window: true
   - id: bedroom
     entity: cover.bedroom
     name: Window
@@ -60,6 +65,7 @@ music:
       name: Living room
     - entity: media_player.kitchen
       name: Kitchen
+      icon: round_speaker
   playlist: Favourites
 energy:
   battery: sensor.battery_energy
@@ -86,6 +92,7 @@ outdoor:
     icon: valve
     "on": Filtering
     "off": Stopped
+    mode: input_select.pool_pump_mode
   devices:
     - entity: switch.garden_lights
       name: Garden lights
@@ -257,7 +264,7 @@ lighting:
       room: Office
       icon: wb_iridescent
     - id: pantry
-      entity: light.pantry
+      entity: switch.pantry_light
       name: Pantry
       room: Other
       icon: lightbulb
@@ -274,6 +281,7 @@ lighting:
 people:
   - name: Alex
     entity: person.alex
+    avatar: photo
   - name: Sam
     entity: person.sam
 calendars:
