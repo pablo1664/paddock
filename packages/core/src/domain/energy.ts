@@ -59,21 +59,24 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
 
 export const sumKwh = total
 
-/**
- * The last day with gas used, from daily statistics ("change", one point per day). A gas meter often reports
- * a day or two late, so "today" would read 0: the newest day with something used is shown, with its date.
- */
-export function lastDay(points: StatPoint[] | undefined): { kwh: number; start: number } | null {
-  const days = (points ?? []).filter((p) => p.change != null && p.change > 0).sort((a, b) => startOf(b) - startOf(a))
-  return days.length ? { kwh: days[0].change!, start: startOf(days[0]) } : null
-}
-
 /** Index of the current half hour (at least 1, so "now" has a previous slot). */
 export function currentSlot(now: Date): number {
   return Math.max(1, Math.min(SLOTS - 1, Math.floor((now.getHours() * 60 + now.getMinutes()) / 30)))
 }
 
-/** SVG paths of the day chart (kW = kWh per half hour × 2). */
+/** One half hour of the day chart: where its two points are drawn, and what they are worth. */
+export interface ChartPoint {
+  x: number
+  /** Minutes since midnight at which the half hour starts */
+  minutes: number
+  /** kW, averaged over the half hour */
+  production: number
+  consumption: number
+  yProduction: number
+  yConsumption: number
+}
+
+/** SVG paths of the day chart (kW = kWh per half hour × 2), and its points one by one, to read a value under a finger. */
 export function chartPaths(day: EnergyDay | null, now: Date, width: number, height: number) {
   const production = (day?.solar ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
   const consumption = (day?.consumption ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
@@ -83,11 +86,14 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
   const y = (v: number) => (height - (v / maxKw) * height).toFixed(1)
   let prod = ''
   let cons = ''
+  const points: ChartPoint[] = []
   for (let i = 0; i <= n; i++) {
     prod += `${i ? ' L' : 'M'}${x(i)} ${y(production[i])}`
     cons += `${i ? ' L' : 'M'}${x(i)} ${y(consumption[i])}`
+    points.push({ x: +x(i), minutes: i * 30, production: production[i], consumption: consumption[i], yProduction: +y(production[i]), yConsumption: +y(consumption[i]) })
   }
   return {
+    points,
     production: prod,
     area: `${prod} L${x(n)} ${height} L0 ${height} Z`,
     consumption: cons,
@@ -96,4 +102,25 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
     solarNow: production[n - 1] || 0,
     gridNow: day ? (day.grid[n - 1] || 0) * 2 : 0,
   }
+}
+
+/**
+ * Live grid power for the grid card, in kW (or kVA for a meter that reports apparent power in VA).
+ * null without a reading.
+ */
+export function livePower(value: number | null, unit: string | undefined): { value: number; unit: string } | null {
+  if (value === null) return null
+  if (unit === 'W') return { value: value / 1000, unit: 'kW' }
+  if (unit === 'VA') return { value: value / 1000, unit: 'kVA' }
+  if (unit === 'kVA') return { value, unit: 'kVA' }
+  return { value, unit: 'kW' }
+}
+
+/**
+ * The last day with gas used, from daily statistics ("change", one point per day). A gas meter often reports
+ * a day or two late, so "today" would read 0: the newest day with something used is shown, with its date.
+ */
+export function lastDay(points: StatPoint[] | undefined): { kwh: number; start: number } | null {
+  const days = (points ?? []).filter((p) => p.change != null && p.change > 0).sort((a, b) => startOf(b) - startOf(a))
+  return days.length ? { kwh: days[0].change!, start: startOf(days[0]) } : null
 }

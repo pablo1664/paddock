@@ -4,7 +4,11 @@ import { config } from '../config'
 import { ha } from '../ha'
 
 /** Today's energy, from Home Assistant statistics (5-minute changes summed per half hour). */
-export const useEnergy = create<{ day: EnergyDay | null; gas: { kwh: number; start: number } | null; loadedAt: number }>()(() => ({ day: null, gas: null, loadedAt: 0 }))
+export const useEnergy = create<{ day: EnergyDay | null; gas: { kwh: number; start: number } | null; loadedAt: number }>()(() => ({
+  day: null,
+  gas: null,
+  loadedAt: 0,
+}))
 
 /** Gas: daily statistics of the last week, the newest day with gas used (the meter reports late). */
 async function loadGas(gas: string) {

@@ -4,19 +4,26 @@ import {
   actionFor,
   activeDays,
   automationProblems,
+  availablePresets,
   conditionKinds,
   conditionOf,
   conditionStates,
   COVER_POSITIONS,
   deviceConditionFor,
   deviceConditions,
+  heatTemperature,
   matchOf,
   MAX_DEVICE_CONDITIONS,
+  MAX_SENSOR_CONDITIONS,
   sameAction,
+  SENSOR_DELAYS,
+  sensorConditionFor,
+  sensorConditions,
   withAction,
   withCondition,
   withDay,
   withDeviceCondition,
+  withSensorCondition,
   withTrigger,
   type ActionKind,
   type AutomatableDevice,
@@ -27,16 +34,18 @@ import {
   type Weekday,
 } from '@paddock/core'
 import { config } from '../config'
-import { t } from '../i18n'
+import { decimal, t } from '../i18n'
 import { deleteAutomation, saveAutomation } from '../stores/automations.store'
+import { useThermostat } from '../stores/climate.store'
+import { automationSensorList, presetLabel, sensorName, sensorStateText } from './automationTexts'
 import styles from './AutomationEditor.module.css'
 
-const ICONS = ['bolt', 'logout', 'login', 'bedtime', 'wb_sunny', 'wb_twilight', 'schedule', 'blinds', 'lightbulb', 'valve', 'park', 'movie', 'flight_takeoff', 'home']
+const ICONS = ['bolt', 'logout', 'login', 'bedtime', 'wb_sunny', 'wb_twilight', 'schedule', 'blinds', 'lightbulb', 'local_fire_department', 'valve', 'park', 'movie', 'flight_takeoff', 'home']
 const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
 const OFFSETS = [-60, -30, -15, 0, 15, 30, 60]
 
 /** One chip per condition; the two of a pair replace each other, a second press removes it. */
-const CONDITIONS: { id: 'nobody_home' | 'someone_home' | 'day' | 'night' | 'time'; condition: Exclude<Condition, { type: 'device' }> }[] = [
+const CONDITIONS: { id: 'nobody_home' | 'someone_home' | 'day' | 'night' | 'time'; condition: Exclude<Condition, { type: 'device' | 'sensor' }> }[] = [
   { id: 'nobody_home', condition: { type: 'presence', state: 'nobody_home' } },
   { id: 'someone_home', condition: { type: 'presence', state: 'someone_home' } },
   { id: 'day', condition: { type: 'sun', state: 'day' } },
@@ -85,6 +94,11 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   }, [])
   const trigger = draft.trigger
   const groups = [...new Set(devices.map((d) => d.group))]
+  // the sensors paddock.yaml names: a presence detector, a person seen by a camera…
+  const sensors = automationSensorList()
+  // what the heating accepts (its modes, presets or a temperature) is only known while it answers
+  const thermostat = useThermostat()
+  const heating = thermostat?.available ? thermostat : null
 
   const setTrigger = (next: Trigger) => setDraft(withTrigger(draft, next))
   // presence is counted over the people of the configuration: without them such a condition would never hold
@@ -96,12 +110,14 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   })
   const between = conditionOf(draft, 'time')
   const watched = deviceConditions(draft)
+  const sensed = sensorConditions(draft)
   const states = panel === 'states' && kinds.includes('device')
   const deviceName = (entity: string) => devices.find((d) => d.entity === entity)?.name ?? t('automations.unknownDevice')
   const conditionChips = [
     ...offered.map((c) => ({ id: c.id, label: t(`automations.condition.${c.id}`) })),
     ...watched.map((c) => ({ id: `device:${c.entity}`, label: t('automations.conditionShort.device', { name: deviceName(c.entity), state: t(`automations.deviceStateShort.${c.state}`) }) })),
-    ...(kinds.includes('device') ? [{ id: 'devices', label: t('automations.condition.devices') }] : []),
+    ...sensed.map((c) => ({ id: `sensor:${c.entity}`, label: t('automations.sensor.moment', { name: sensorName(c.entity, sensors), state: sensorStateText(c.entity, c.state, sensors).toLocaleLowerCase() }) })),
+    ...(kinds.includes('device') ? [{ id: 'devices', label: t(sensors.length ? 'automations.condition.devicesOrSensors' : 'automations.condition.devices') }] : []),
   ]
   function pressCondition(id: string) {
     if (id === 'devices') {
@@ -110,6 +126,8 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
       if (!states && layout === 'phone') requestAnimationFrame(() => devicesSection.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
     } else if (id.startsWith('device:')) {
       setDraft(withDeviceCondition(draft, id.slice(7), null))
+    } else if (id.startsWith('sensor:')) {
+      setDraft(withSensorCondition(draft, id.slice(7), null))
     } else {
       const pressed = offered.find((c) => c.id === id)!
       setDraft(withCondition(draft, pressed.condition.type, chosen.includes(pressed) ? null : pressed.condition))
@@ -122,7 +140,11 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
     if (kind === 'time') setTrigger({ type: 'time', at: '07:00', days })
     if (kind === 'sun') setTrigger({ type: 'sun', event: 'sunset', offset: 0, days })
     if (kind === 'presence') setTrigger({ type: 'presence', event: 'everyone_left', days })
+    if (kind === 'sensor') setTrigger({ type: 'sensor', entity: sensors[0]?.entity ?? '', event: 'on', days })
   }
+  // offered when paddock.yaml names a sensor (or when this automation already starts from one)
+  const sensorKind = sensors.length > 0 || trigger.type === 'sensor'
+  const usesSensor = trigger.type === 'sensor' || sensed.length > 0
 
   async function save() {
     const problems = automationProblems(draft)
@@ -130,8 +152,13 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
     setSaving(true)
     const refused = await saveAutomation({ ...draft, name: draft.name.trim() })
     setSaving(false)
-    if (refused) return setError(refused === 'outdated' ? t('automations.problem.outdated') : t('automations.problem.refused', { reason: refused }))
-    onClose()
+    if (!refused) return onClose()
+    // an integration from before the heating does not know the thermostat as a device
+    if (refused === 'device' && draft.actions.some((a) => devices.find((d) => d.entity === a.entity)?.kind === 'climate')) return setError(t('automations.problem.heatingOutdated'))
+    // an integration from before sensors refuses the trigger or the condition it does not know
+    if (usesSensor && (refused === 'trigger' || refused === 'conditions')) return setError(t('automations.problem.sensorsOutdated'))
+    if (refused === 'sensor') return setError(t('automations.problem.sensorGone'))
+    return setError(refused === 'outdated' ? t('automations.problem.outdated') : t('automations.problem.refused', { reason: refused }))
   }
 
   return (
@@ -167,16 +194,18 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
 
           <span className={styles.label}>{t('automations.when')}</span>
           <Segmented
-            stretch
+            stretch={sensorKind ? 'fit' : true}
             compact
             size="sm"
             value={trigger.type}
             onChange={setKind}
             options={[
-              { id: 'manual', label: t('automations.trigger.manual'), icon: 'touch_app' },
-              { id: 'time', label: t('automations.trigger.time'), icon: 'schedule' },
-              { id: 'sun', label: t('automations.trigger.sun'), icon: 'wb_twilight' },
-              { id: 'presence', label: t('automations.trigger.presence'), icon: 'directions_walk' },
+              // five choices do not leave room for the pictograms
+              { id: 'manual', label: t('automations.trigger.manual'), icon: sensorKind ? undefined : 'touch_app' },
+              { id: 'time', label: t('automations.trigger.time'), icon: sensorKind ? undefined : 'schedule' },
+              { id: 'sun', label: t('automations.trigger.sun'), icon: sensorKind ? undefined : 'wb_twilight' },
+              { id: 'presence', label: t('automations.trigger.presence'), icon: sensorKind ? undefined : 'directions_walk' },
+              ...(sensorKind ? [{ id: 'sensor', label: t('automations.trigger.sensor') }] : []),
             ]}
           />
 
@@ -231,6 +260,33 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
             />
           )}
 
+          {trigger.type === 'sensor' && (
+            <>
+              <ChipChoice
+                options={[...sensors, ...(sensors.some((x) => x.entity === trigger.entity) || !trigger.entity ? [] : [{ entity: trigger.entity, name: t('automations.unknownSensor') }])].map((x) => ({ id: x.entity, label: x.name }))}
+                selected={[trigger.entity]}
+                onPress={(entity) => setTrigger({ ...trigger, entity })}
+              />
+              <Segmented
+                stretch
+                size="sm"
+                value={trigger.event}
+                onChange={(event) => setTrigger({ ...trigger, event: event as 'on' | 'off' })}
+                options={[
+                  { id: 'on', label: sensorStateText(trigger.entity, 'on', sensors) },
+                  { id: 'off', label: sensorStateText(trigger.entity, 'off', sensors) },
+                ]}
+              />
+              <span className={styles.label}>{t('automations.sensor.for')}</span>
+              <ChipChoice
+                options={SENSOR_DELAYS.map((m) => ({ id: String(m), label: m === 0 ? t('automations.sensor.atOnce') : t('automations.sensor.minutes', { n: m }) }))}
+                selected={[String(trigger.for ?? 0)]}
+                onPress={(id) => setTrigger({ ...trigger, for: Number(id) || undefined })}
+              />
+              <p className={styles.hint}>{t('automations.hint.sensor')}</p>
+            </>
+          )}
+
           {trigger.type !== 'manual' && (
             <>
               <span className={styles.label}>{t('automations.days')}</span>
@@ -246,7 +302,11 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
           {kinds.length > 0 && (
             <>
               <span className={styles.label}>{t('automations.onlyIf')}</span>
-              <ChipChoice options={conditionChips} selected={[...chosen.map((c) => c.id), ...watched.map((c) => `device:${c.entity}`), ...(states ? ['devices'] : [])]} onPress={pressCondition} />
+              <ChipChoice
+                options={conditionChips}
+                selected={[...chosen.map((c) => c.id), ...watched.map((c) => `device:${c.entity}`), ...sensed.map((c) => `sensor:${c.entity}`), ...(states ? ['devices'] : [])]}
+                onPress={pressCondition}
+              />
               {between && (
                 <div className={styles.times}>
                   <label className={styles.time}>
@@ -289,6 +349,29 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
             )}
           </div>
           <div className={styles.list} ref={list}>
+            {states && sensors.length > 0 && (
+              <div className={styles.group}>
+                <span className={styles.groupName}>{t('automations.group.sensors')}</span>
+                {sensors.map((sensor) => {
+                  const current = sensorConditionFor(draft, sensor.entity)
+                  return (
+                    <div key={sensor.entity} className={current ? `${styles.device} ${styles.deviceOn}` : styles.device}>
+                      <Icon name={sensor.icon} size={22} filled={!!current} />
+                      <span className={styles.deviceName}>{sensor.name}</span>
+                      <ChipChoice
+                        options={(['on', 'off'] as const).map((state) => ({ id: state, label: sensorStateText(sensor.entity, state, sensors) }))}
+                        selected={current ? [current.state] : []}
+                        onPress={(id) => {
+                          if (!current && sensed.length >= MAX_SENSOR_CONDITIONS) return setError(t('automations.problem.conditions'))
+                          // a second press on the chosen state stops asking about the sensor
+                          setDraft(withSensorCondition(draft, sensor.entity, current?.state === id ? null : (id as 'on' | 'off')))
+                        }}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
             {groups.map((group) => {
               const members = devices.filter((d) => d.group === group && (!states || conditionStates(d).length > 0))
               if (!members.length) return null
@@ -315,6 +398,63 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                       )
                     }
                     const current = actionFor(draft, device.entity)
+                    if (device.kind === 'climate') {
+                      // only the modes the thermostat has; switching it off is always possible
+                      const modes = choices(device).filter((o) => o.do === 'off' || !heating || heating.modes.includes(o.do))
+                      const presets = heating?.usesPresets ? availablePresets(heating) : []
+                      const degrees = heating?.setsTemperature ? heating : null
+                      const heats = current?.do === 'heat'
+                      // a preset or a temperature saved earlier stays shown, even if the thermostat no longer says it has it
+                      const offered = [...new Set([...presets, ...(heats && current.preset ? [current.preset] : [])])]
+                      const asked = heats && current.value !== undefined ? current.value : null
+                      const step = (dir: 1 | -1) => {
+                        const from = asked ?? degrees?.target ?? 20
+                        setDraft(withAction(draft, device.entity, { do: 'heat', value: heatTemperature(asked === null ? from : from + dir * 0.5, degrees?.min, degrees?.max) }))
+                      }
+                      return (
+                        <div key={device.entity} className={current ? `${styles.device} ${styles.deviceOn} ${styles.deviceTall}` : `${styles.device} ${styles.deviceTall}`}>
+                          <Icon name={device.icon} size={22} filled={!!current} />
+                          <span className={styles.deviceName}>{device.name}</span>
+                          <ChipChoice
+                            options={modes}
+                            selected={modes.filter((o) => sameAction(current, o.do)).map((o) => o.id)}
+                            onPress={(id) => {
+                              const o = modes.find((x) => x.id === id)!
+                              if (sameAction(current, o.do)) return setDraft(withAction(draft, device.entity, null))
+                              if (o.do !== 'heat') return setDraft(withAction(draft, device.entity, { do: o.do }))
+                              // heating starts with a setting: comfort when it has presets, else the temperature it is set to
+                              const preset = presets.includes('comfort') ? 'comfort' : presets[0]
+                              setDraft(withAction(draft, device.entity, { do: 'heat', preset, value: !preset && degrees ? heatTemperature(degrees.target, degrees.min, degrees.max) : undefined }))
+                            }}
+                          />
+                          {heats && offered.length > 0 && (
+                            <div className={styles.setting}>
+                              <span className={styles.settingName}>{t('automations.heat.preset')}</span>
+                              <ChipChoice
+                                options={offered.map((preset) => ({ id: preset, label: presetLabel(preset) }))}
+                                selected={current.preset ? [current.preset] : []}
+                                // a second press leaves the heating on the setting it has
+                                onPress={(preset) => setDraft(withAction(draft, device.entity, { do: 'heat', preset: current.preset === preset ? undefined : preset }))}
+                              />
+                            </div>
+                          )}
+                          {heats && offered.length === 0 && (degrees || asked !== null) && (
+                            <div className={styles.setting}>
+                              <span className={styles.settingName}>{t('automations.heat.temperature')}</span>
+                              <div className={styles.stepper}>
+                                <button className={styles.step} aria-label={t('automations.heat.less')} onClick={() => step(-1)}>
+                                  <Icon name="remove" size={20} />
+                                </button>
+                                <span className={styles.degrees}>{asked === null ? t('automations.heat.unchanged') : t('automations.heat.degrees', { n: decimal(asked) })}</span>
+                                <button className={styles.step} aria-label={t('automations.heat.more')} onClick={() => step(1)}>
+                                  <Icon name="add" size={20} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    }
                     const options = choices(device)
                     return (
                       <div key={device.entity} className={current ? `${styles.device} ${styles.deviceOn}` : styles.device}>

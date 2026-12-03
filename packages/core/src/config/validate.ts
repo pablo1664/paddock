@@ -57,7 +57,7 @@ const SHAPE: Shape = {
   tablets: opt(map(obj({ indoor: opt(list(indoorRoom)), homeActions: opt(list(str)) }))),
   locale: choice('fr', 'en'),
   idleMinutes: num,
-  automations: opt(obj({ enabled: bool })),
+  automations: opt(obj({ enabled: opt(bool), sensors: opt(list(obj({ entity: ent('binary_sensor', 'input_boolean'), name: str, icon: opt(str), on: opt(str), off: opt(str) }))) })),
   homeAfterMinutes: opt(num),
   home: obj({
     summary: opt(ent()),

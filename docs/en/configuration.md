@@ -16,6 +16,7 @@
 | `locale` | required | `en` or `fr`: language of the interface. |
 | `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). `0`: never a screensaver, the page shown stays (the clock button still opens it on demand). |
 | `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run; a time range already started still ends). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.6.0 or later. Default: on. |
+| `automations.sensors[]` | optional | `{ entity, name, icon?, on?, off? }`: two-state sensors (`binary_sensor`, `input_boolean`) a schedule can start from or have as a condition, besides the presence detectors of the lights and the "person" sensors of the cameras, which are offered on their own. `on` / `off`: its two states in words ("Open" / "Closed"). Needs the integration 0.7.0 or later. |
 | `homeAfterMinutes` | optional | Minutes without a touch before going back to the Home page, panels closed (tablet only). Without it, the page shown stays. |
 
 ## home — the home page
@@ -80,7 +81,7 @@
 | `cameras.list[]` | required | `entity` (`camera`), `name`; optional `person` (binary sensor) and `live: true` (refresh the picture every few seconds in the grid). |
 | `cameras.doorbell` | optional | `{ event, camera }`: the `event` entity that fires `ring`, and the camera to show. |
 | `cameras.security` | optional | `select` entities with the options `Home`, `Away`, `Disarmed`. The first is read, all are set together. |
-| `cameras.eventsRoot` | optional | `media_source` folder holding recorded events. |
+| `cameras.eventsRoot` | optional | Media folder of Home Assistant where detections are recorded, for instance `media-source://media_source/local/eufy_home_security` with the Anker eufy Home Security integration. Without it the *Events* tab of the Cameras screen stays empty. Expected layout and troubleshooting: [modules.md](modules.md#things-that-are-specific). |
 
 ## music (optional block) — needs Music Assistant
 
@@ -137,10 +138,12 @@ stays separate.
 
 | Setting | | |
 |---|---|---|
-| `heating.zones[]` | required | One tile per room: `name`, `icon`; optional: `entity` (`climate`), `temperature` (sensor of the room's real temperature, preferred to the thermostat's), `humidity`, `setpoint` (sensor shown as the setpoint, e.g. a setpoint computed by your automations), `readOnly` (`true`: no − / + and no power button), `modes` (modes offered in the room's panel, among the thermostat's: `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool`; default: all), `fanModes` (fan speeds offered, in this order, with their shown name, e.g. `{ quiet: '1', low: '2' }` for a pellet stove's power; default: all, named as the thermostat names them), `home` (`true`: also on the Home page, in place of the thermostat when `home.climate` is not set; at most 4 rooms, the first ones when none has `home`). A room without `entity` only shows its temperature. |
+| `heating.zones[]` | required | One tile per room: `name`, `icon`; optional: `entity` (`climate`), `temperature` (sensor of the room's real temperature, preferred to the thermostat's), `humidity`, `setpoint` (sensor shown as the setpoint, e.g. a setpoint computed by your automations), `readOnly` (`true`: no − / + and no power button), `modes` (modes offered in the room's panel, among the thermostat's: `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool`; default: all), `fanModes` (fan speeds offered, in this order, with their shown name, e.g. `{ quiet: '1', low: '2' }` for a pellet stove's power; default: all, named as the thermostat names them), `home` (`true`: also on the Home page, in place of the thermostat when `home.climate` is not set, as compact tiles whose name opens the panel; at most 4 rooms next to the gate, 6 without it, the first ones when none has `home`). A room without `entity` only shows its temperature. |
 | `heating.mode` | optional | `entity` (`input_select` or `select`), `name`, `labels` (shown name of each option, e.g. `{ eco: Eco }`). |
 | `heating.actions[]` | required, can be empty | `entity`, `name`, `icon`; optional: `detail`, `home` (`true`: also among the quick actions of the Home page, in the free places). An `input_boolean`, `switch` or `fan` is switched on and off; a `script`, `scene` or `button` is started with a press and never stopped from the wall (stopping a running script, such as a one-hour boost, would leave the house in the middle of what it does). |
 | `heating.readings[]` | optional | `name`, `entity`, `icon`: values shown as a list (outdoor temperature, computed setpoint…). |
+
+On a phone, heating shares the Energy tab (the selector at the top switches between them); a home with heating and no `energy` gets a Heating tab instead.
 
 A press on the name of an adjustable room opens its panel (setpoint, mode, fan speed) when there is more to choose than on / off.
 

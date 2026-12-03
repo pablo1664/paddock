@@ -14,17 +14,23 @@ Triggers
   time      every day at `at`; with `end`, what was switched on is switched off then (and the reverse)
   sun       `offset` minutes after (or before, negative) sunrise / sunset
   presence  everyone_left: the last person leaves home · someone_arrived: the first person comes back
+  sensor    a sensor of paddock.yaml turns `on` (it detects) or `off`; with `for`, once it has stayed so that many minutes
 `days` (0 = Monday … 6 = Sunday) limits any of them to some days; absent or empty = every day.
 
 Conditions (optional, never on a manual trigger): all of them must hold when the trigger fires, or nothing happens;
-with "match": "any", one of them is enough. Never the kind of the trigger itself, and one of each kind, except devices.
+with "match": "any", one of them is enough. Never the kind of the trigger itself, and one of each kind, except devices
+and sensors (one per device, one per sensor).
   presence  nobody_home · someone_home (counted over the people of paddock.yaml)
   sun       day · night (the sun above or below the horizon)
   time      from `after` to `before`; "22:00" to "06:00" goes through midnight
-  device    a device of paddock.yaml is on / off (lights, switches) or open / closed (shutters, the gate)
+  device    a device of paddock.yaml is on / off (lights, switches, the heating) or open / closed (shutters, the gate)
+  sensor    a sensor of paddock.yaml is on (it detects) / off
+Sensors are those paddock.yaml names: `automations.sensors`, the presence detectors of the lights, the "person"
+sensors of the cameras. An automation cannot listen to anything else.
 The end of a time range is not checked again: it runs when the start ran.
 
-Actions: on, off (lights, switches), open, close, position (shutters), scene.
+Actions: on, off (lights, switches), open, close, position (shutters), scene, and for the thermostat of the home
+(`home.climate`): heat (with `preset`: one of its presets, or `value`: a temperature), auto, off.
 The same shapes are described for the interface in packages/core/src/domain/automations.ts: change both.
 """
 
@@ -39,6 +45,11 @@ ENTITY_ID = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 MAX_ACTIONS = 60
 MAX_OFFSET = 180
+SENSOR_DOMAINS = ("binary_sensor", "input_boolean")
+MAX_SENSOR_DELAY = 120
+# what the heating can be asked for: a temperature on the half degree, or one of its presets by name
+HEAT_MIN, HEAT_MAX = 5, 35
+PRESET = re.compile(r"^[A-Za-z0-9_ ]{1,32}$")
 
 
 class Invalid(ValueError):
@@ -76,6 +87,9 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
         add(device.get("entity"), "on", "off")
     home = block(config.get("home"))
     add(block(home.get("cinema")).get("amplifier"), "on", "off")
+    climate = block(home.get("climate")).get("entity")
+    if isinstance(climate, str) and climate.startswith("climate."):
+        add(climate, "heat", "auto", "off")
     gate = block(home.get("gate")).get("entity")
     if isinstance(gate, str):
         out.pop(gate, None)
@@ -87,6 +101,33 @@ def enabled(config: dict[str, Any] | None) -> bool:
     """False when paddock.yaml turns the automations off (`automations: {enabled: false}`): none is saved or run."""
     block = (config or {}).get("automations")
     return not (isinstance(block, dict) and block.get("enabled") is False)
+
+
+def allowed_sensors(config: dict[str, Any] | None) -> set[str]:
+    """Sensors an automation may start from or ask about: only those paddock.yaml already names.
+
+    `automations.sensors`, the presence detector of each light, the "person" sensor of each camera.
+    """
+    config = config or {}
+    out: set[str] = set()
+
+    def add(entity: Any) -> None:
+        if isinstance(entity, str) and ENTITY_ID.match(entity) and entity.split(".")[0] in SENSOR_DOMAINS:
+            out.add(entity)
+
+    def items(value: Any) -> list[dict[str, Any]]:
+        return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+    def block(value: Any) -> dict[str, Any]:
+        return value if isinstance(value, dict) else {}
+
+    for sensor in items(block(config.get("automations")).get("sensors")):
+        add(sensor.get("entity"))
+    for light in items(block(config.get("lighting")).get("lights")):
+        add(light.get("presence"))
+    for camera in items(block(config.get("cameras")).get("list")):
+        add(camera.get("person"))
+    return out
 
 
 def people(config: dict[str, Any] | None) -> list[str]:
@@ -105,7 +146,7 @@ def _days(value: Any) -> list[int]:
     return sorted(set(value))
 
 
-def _trigger(value: Any) -> dict[str, Any]:
+def _trigger(value: Any, sensors: set[str]) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise Invalid("trigger")
     kind = value.get("type")
@@ -132,6 +173,19 @@ def _trigger(value: Any) -> dict[str, Any]:
         if value.get("event") not in ("everyone_left", "someone_arrived"):
             raise Invalid("trigger")
         out["event"] = value["event"]
+    elif kind == "sensor":
+        entity, delay = value.get("entity"), value.get("for", 0)
+        if not isinstance(entity, str) or entity not in sensors:
+            raise Invalid("sensor")
+        if value.get("event") not in ("on", "off"):
+            raise Invalid("trigger")
+        if delay is None:
+            delay = 0
+        if not isinstance(delay, int) or isinstance(delay, bool) or not 0 <= delay <= MAX_SENSOR_DELAY:
+            raise Invalid("delay")
+        out.update(entity=entity, event=value["event"])
+        if delay:
+            out["for"] = delay
     else:
         raise Invalid("trigger")
     days = _days(value.get("days"))
@@ -143,6 +197,7 @@ def _trigger(value: Any) -> dict[str, Any]:
 CONDITION_STATES = {"presence": ("nobody_home", "someone_home"), "sun": ("day", "night")}
 CONDITION_ORDER = ("presence", "sun", "time")
 MAX_DEVICE_CONDITIONS = 8
+MAX_SENSOR_CONDITIONS = 8
 
 
 def device_states(actions: set[str] | None) -> tuple[str, ...]:
@@ -155,17 +210,26 @@ def device_states(actions: set[str] | None) -> tuple[str, ...]:
     return ()
 
 
-def _conditions(value: Any, trigger_kind: str, allowed: dict[str, set[str]]) -> list[dict[str, Any]]:
+def _conditions(value: Any, trigger_kind: str, allowed: dict[str, set[str]], sensors: set[str]) -> list[dict[str, Any]]:
     """Checked and in a fixed order. What the trigger has no use for is dropped rather than refused:
     a button has no conditions, and "when everyone has left, if nobody is home" says nothing."""
     if value in (None, []):
         return []
-    if not isinstance(value, list) or len(value) > len(CONDITION_ORDER) + MAX_DEVICE_CONDITIONS:
+    if not isinstance(value, list) or len(value) > len(CONDITION_ORDER) + MAX_DEVICE_CONDITIONS + MAX_SENSOR_CONDITIONS:
         raise Invalid("conditions")
     found: dict[str, dict[str, Any]] = {}
     devices: dict[str, dict[str, Any]] = {}
+    watched: dict[str, dict[str, Any]] = {}
     for item in value:
         kind = item.get("type") if isinstance(item, dict) else None
+        if kind == "sensor":
+            entity, state = item.get("entity"), item.get("state")
+            if not isinstance(entity, str) or entity not in sensors or state not in ("on", "off"):
+                raise Invalid("sensor")
+            if entity in watched or len(watched) == MAX_SENSOR_CONDITIONS:
+                raise Invalid("conditions")
+            watched[entity] = {"type": kind, "entity": entity, "state": state}
+            continue
         if kind == "device":
             entity, state = item.get("entity"), item.get("state")
             # like actions: only the devices of paddock.yaml, so that an automation cannot be used to watch anything else
@@ -188,7 +252,7 @@ def _conditions(value: Any, trigger_kind: str, allowed: dict[str, set[str]]) -> 
             found[kind] = {"type": kind, "state": item["state"]}
     if trigger_kind == "manual":
         return []
-    return [found[kind] for kind in CONDITION_ORDER if kind in found and kind != trigger_kind] + list(devices.values())
+    return [found[kind] for kind in CONDITION_ORDER if kind in found and kind != trigger_kind] + list(devices.values()) + list(watched.values())
 
 
 def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
@@ -203,11 +267,26 @@ def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
         if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= 100:
             raise Invalid("position")
         out["value"] = position
+    if do == "heat":
+        temperature, preset = value.get("value"), value.get("preset")
+        if temperature is not None:
+            if not isinstance(temperature, (int, float)) or isinstance(temperature, bool) or not HEAT_MIN <= temperature <= HEAT_MAX:
+                raise Invalid("temperature")
+            out["value"] = round(temperature * 2) / 2
+        if preset is not None:
+            if not isinstance(preset, str) or not PRESET.match(preset):
+                raise Invalid("preset")
+            out["preset"] = preset
     return out
 
 
-def clean(item: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
-    """An automation as it will be kept: checked, with nothing but the known fields. Raises Invalid."""
+def clean(item: Any, allowed: dict[str, set[str]], sensors: set[str] | None = None) -> dict[str, Any]:
+    """An automation as it will be kept: checked, with nothing but the known fields. Raises Invalid.
+
+    allowed: the devices of paddock.yaml and what may be done with each (`allowed_entities`).
+    sensors: the sensors of paddock.yaml (`allowed_sensors`); none when left out.
+    """
+    sensors = sensors or set()
     if not isinstance(item, dict):
         raise Invalid("automation")
     name = item.get("name")
@@ -221,8 +300,8 @@ def clean(item: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
     if len({a["entity"] for a in cleaned}) != len(cleaned):
         raise Invalid("actions")
     identifier = item.get("id")
-    trigger = _trigger(item.get("trigger"))
-    conditions = _conditions(item.get("conditions"), trigger["type"], allowed)
+    trigger = _trigger(item.get("trigger"), sensors)
+    conditions = _conditions(item.get("conditions"), trigger["type"], allowed, sensors)
     match = item.get("match")
     if match not in (None, "all", "any"):
         raise Invalid("conditions")
@@ -247,12 +326,23 @@ def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], r
     """Home Assistant service calls for the actions still allowed today.
 
     reverse: the end of a time range — what was switched on goes off and the reverse; shutters and scenes are left alone.
+    The heating that was started stops, and the one that was stopped heats again, with the setting it has.
     """
     groups: dict[tuple[str, str], list[str]] = {}
     out: list[Call] = []
     for action in actions:
         entity, do = action["entity"], action["do"]
         if do not in allowed.get(entity, ()):
+            continue
+        if "heat" in allowed[entity]:
+            # a thermostat: its mode first (many ignore a setting while off), then what it is asked for
+            mode = do if not reverse else "heat" if do == "off" else "off"
+            out.append(("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": mode}))
+            if do == "heat" and not reverse:
+                if "preset" in action:
+                    out.append(("climate", "set_preset_mode", {"entity_id": entity, "preset_mode": action["preset"]}))
+                if "value" in action:
+                    out.append(("climate", "set_temperature", {"entity_id": entity, "temperature": action["value"]}))
             continue
         if reverse:
             if do not in ("on", "off"):
@@ -292,7 +382,13 @@ def _minutes(clock: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-DEVICE_HOLDS = {"on": ("on",), "off": ("off",), "open": ("open", "opening", "closing"), "closed": ("closed",)}
+# a thermostat is "on" in any of its modes but off
+DEVICE_HOLDS = {
+    "on": ("on", "heat", "auto", "cool", "heat_cool", "dry", "fan_only"),
+    "off": ("off",),
+    "open": ("open", "opening", "closing"),
+    "closed": ("closed",),
+}
 
 
 def _holds(condition: dict[str, Any], home: int | None, sun_up: bool | None, minute_of_day: int, states: dict[str, str]) -> bool:
@@ -307,6 +403,9 @@ def _holds(condition: dict[str, Any], home: int | None, sun_up: bool | None, min
     if kind == "device":
         # a shutter half-way or still moving is not closed; a device that does not answer is in no state at all
         return states.get(condition["entity"]) in DEVICE_HOLDS.get(condition["state"], ())
+    if kind == "sensor":
+        # a sensor that does not answer neither detects nor rests
+        return states.get(condition["entity"]) == condition["state"]
     return False
 
 
@@ -330,9 +429,26 @@ def conditions_met(
     return any(results) if any_is_enough else all(results)
 
 
-def watched_entities(conditions: list[dict[str, Any]] | None, allowed: dict[str, set[str]]) -> list[str]:
-    """Devices whose state the conditions need, among those still in paddock.yaml with such a state."""
-    return [c["entity"] for c in conditions or [] if c["type"] == "device" and c["state"] in device_states(allowed.get(c["entity"]))]
+def watched_entities(conditions: list[dict[str, Any]] | None, allowed: dict[str, set[str]], sensors: set[str] | None = None) -> list[str]:
+    """Devices and sensors whose state the conditions need, among those still in paddock.yaml."""
+    out: list[str] = []
+    for condition in conditions or []:
+        if condition["type"] == "device" and condition["state"] in device_states(allowed.get(condition["entity"])):
+            out.append(condition["entity"])
+        elif condition["type"] == "sensor" and condition["entity"] in (sensors or ()):
+            out.append(condition["entity"])
+    return out
+
+
+def sensor_event(before: str | None, now: str | None) -> str | None:
+    """What a change of a sensor means: "on" (it starts detecting), "off" (it stops), or nothing.
+
+    `before` is its last real state: a sensor that stopped answering and comes back in the state it had
+    did not detect anything new, and one never seen before has no change to tell.
+    """
+    if now not in ("on", "off") or before not in ("on", "off") or before == now:
+        return None
+    return now
 
 
 def started_since(last_run: Any, at: str, now: datetime) -> bool:

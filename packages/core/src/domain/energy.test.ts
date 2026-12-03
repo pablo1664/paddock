@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batteryLevel, lastDay } from './energy'
+import { batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
 
 describe('energy', () => {
   it('draws the battery against its capacity when it has one', () => {
@@ -11,6 +11,49 @@ describe('energy', () => {
     expect(batteryLevel(25, {})).toBe(25)
     expect(batteryLevel(25, { batteryScaleKwh: 50 })).toBe(50)
     expect(batteryLevel(-3, {})).toBe(0)
+  })
+
+  it('gives the points of the chart one by one, up to the current half hour', () => {
+    const slots = (values: Record<number, number>) => Array.from({ length: 48 }, (_, i) => values[i] ?? 0)
+    const day: EnergyDay = { solar: slots({ 24: 1 }), grid: slots({}), consumption: slots({ 24: 0.5, 25: 0.25 }), autonomy: null, selfConsumption: null }
+    const chart = chartPaths(day, new Date(2026, 4, 16, 12, 40), 470, 200)
+    // 12:40 is in the half hour that starts at 12:30: nothing is drawn after it
+    expect(chart.points).toHaveLength(26)
+    expect(chart.maxKw).toBe(2)
+    expect(chart.points[24]).toEqual({ x: 240, minutes: 720, production: 2, consumption: 1, yProduction: 0, yConsumption: 100 })
+    expect(chart.points[25]).toMatchObject({ x: 250, minutes: 750, production: 0, consumption: 0.5, yConsumption: 150 })
+    // the points are those of the lines
+    expect(chart.production).toContain('L240.0 0.0')
+    expect(chart.consumption.endsWith('L250.0 150.0')).toBe(true)
+  })
+})
+
+describe('live grid power', () => {
+  it('shows watts as kW and volt-amperes as kVA', () => {
+    expect(livePower(1840, 'W')).toEqual({ value: 1.84, unit: 'kW' })
+    expect(livePower(2827, 'VA')).toEqual({ value: 2.827, unit: 'kVA' })
+    expect(livePower(0.9, 'kW')).toEqual({ value: 0.9, unit: 'kW' })
+  })
+
+  it('has nothing to show without a reading', () => {
+    expect(livePower(null, 'W')).toBeNull()
+  })
+})
+
+describe('gas', () => {
+  it('shows the newest day with gas used, since the meter reports late', () => {
+    const points = [
+      { start: Date.parse('2026-11-24T00:00:00'), change: 31.2 },
+      { start: Date.parse('2026-11-25T00:00:00'), change: 28.4 },
+      { start: Date.parse('2026-11-26T00:00:00'), change: 0 },
+      { start: Date.parse('2026-11-27T00:00:00'), change: null },
+    ]
+    expect(lastDay(points)).toEqual({ kwh: 28.4, start: Date.parse('2026-11-25T00:00:00') })
+  })
+
+  it('knows nothing without data', () => {
+    expect(lastDay(undefined)).toBeNull()
+    expect(lastDay([{ start: '2026-11-25T00:00:00Z', change: 0 }])).toBeNull()
   })
 })
 

@@ -16,6 +16,7 @@
 | `locale` | obligatoire | `fr` ou `en` : langue de l'interface. |
 | `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). `0` : jamais d'écran de veille, la page affichée reste (le bouton horloge l'ouvre quand même à la demande). |
 | `automations.enabled` | facultatif | `false` : pas d'horaires ni de modes créés sur le mur. L'onglet Automatisations et les pastilles des tuiles disparaissent, et Home Assistant refuse d'en enregistrer ou d'en lancer (les existants sont gardés, mais ne s'exécutent plus ; une plage horaire déjà commencée va jusqu'à sa fin). Utile quand les automatisations de Home Assistant pilotent déjà la maison. Le refus côté Home Assistant demande l’intégration 0.6.0 ou plus. Par défaut : activés. |
+| `automations.sensors[]` | facultatif | `{ entity, name, icon?, on?, off? }` : capteurs à deux états (`binary_sensor`, `input_boolean`) dont un horaire peut partir ou qu'il peut prendre comme condition, en plus des détecteurs de présence des lumières et des capteurs « personne » des caméras, proposés d'office. `on` / `off` : ses deux états en clair (« Ouverte » / « Fermée »). Demande l'intégration 0.7.0 ou plus. |
 | `homeAfterMinutes` | facultatif | Minutes sans toucher avant de revenir à l'accueil, panneaux fermés (tablette seulement). Sans ce réglage, la page affichée reste. |
 
 ## home — la page d'accueil
@@ -80,7 +81,7 @@
 | `cameras.list[]` | obligatoire | `entity` (`camera`), `name` ; facultatifs : `person` (capteur binaire) et `live: true` (image rafraîchie toutes les quelques secondes dans la grille). |
 | `cameras.doorbell` | facultatif | `{ event, camera }` : l'entité `event` qui émet `ring`, et la caméra à afficher. |
 | `cameras.security` | facultatif | Entités `select` avec les options `Home`, `Away`, `Disarmed`. La première est lue, toutes sont réglées ensemble. |
-| `cameras.eventsRoot` | facultatif | Dossier `media_source` des événements enregistrés. |
+| `cameras.eventsRoot` | facultatif | Dossier de médias de Home Assistant où sont enregistrées les détections, par exemple `media-source://media_source/local/eufy_home_security` avec l'intégration Anker eufy Home Security. Sans lui, l'onglet *Événements* de l'écran Caméras reste vide. Forme attendue et dépannage : [modules.md](modules.md#les-cas-particuliers). |
 
 ## music — la musique (bloc facultatif), avec Music Assistant
 
@@ -137,10 +138,12 @@ Un écran avec plusieurs pièces, un mode pour toute la maison et des boutons. L
 
 | Réglage | | |
 |---|---|---|
-| `heating.zones[]` | obligatoire | Une tuile par pièce : `name`, `icon` ; facultatifs : `entity` (`climate`), `temperature` (capteur de la vraie température de la pièce, préféré à celle du thermostat), `humidity`, `setpoint` (capteur affiché comme consigne, par exemple une consigne calculée par vos automatisations), `readOnly` (`true` : ni − / +, ni bouton marche / arrêt), `modes` (modes proposés dans le panneau de la pièce, parmi ceux du thermostat : `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool` ; par défaut tous), `fanModes` (vitesses de ventilation proposées, dans cet ordre, avec leur nom affiché, par exemple `{ quiet: '1', low: '2' }` pour la puissance d'un poêle à granulés ; par défaut toutes, avec le nom du thermostat), `home` (`true` : aussi sur l'accueil, à la place du thermostat quand `home.climate` n'est pas réglé ; 4 pièces au plus, les premières si aucune n'a `home`). Une pièce sans `entity` n'affiche que sa température. |
+| `heating.zones[]` | obligatoire | Une tuile par pièce : `name`, `icon` ; facultatifs : `entity` (`climate`), `temperature` (capteur de la vraie température de la pièce, préféré à celle du thermostat), `humidity`, `setpoint` (capteur affiché comme consigne, par exemple une consigne calculée par vos automatisations), `readOnly` (`true` : ni − / +, ni bouton marche / arrêt), `modes` (modes proposés dans le panneau de la pièce, parmi ceux du thermostat : `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool` ; par défaut tous), `fanModes` (vitesses de ventilation proposées, dans cet ordre, avec leur nom affiché, par exemple `{ quiet: '1', low: '2' }` pour la puissance d'un poêle à granulés ; par défaut toutes, avec le nom du thermostat), `home` (`true` : aussi sur l'accueil, à la place du thermostat quand `home.climate` n'est pas réglé, en tuiles compactes dont un appui sur le nom ouvre le panneau ; 4 pièces au plus à côté de la porte, 6 sans elle, les premières si aucune n'a `home`). Une pièce sans `entity` n'affiche que sa température. |
 | `heating.mode` | facultatif | `entity` (`input_select` ou `select`), `name`, `labels` (nom affiché de chaque option, par exemple `{ eco: Éco }`). |
 | `heating.actions[]` | obligatoire, peut être vide | `entity`, `name`, `icon` ; facultatifs : `detail`, `home` (`true` : aussi parmi les actions rapides de l'accueil, dans les places libres). Un `input_boolean`, `switch` ou `fan` s'allume et s'éteint ; un `script`, une `scene` ou un `button` se lance d'un appui et ne s'arrête jamais depuis le mur (arrêter un script en cours, par exemple un boost d'une heure, laisserait la maison au milieu de ce qu'il fait). |
 | `heating.readings[]` | facultatif | `name`, `entity`, `icon` : des valeurs affichées en liste (température extérieure, consigne calculée…). |
+
+Sur un téléphone, le chauffage partage l'onglet Énergie (le sélecteur du haut passe de l'un à l'autre) ; une maison avec chauffage et sans `energy` a un onglet Chauffage à la place.
 
 Un appui sur le nom d'une pièce réglable ouvre son panneau (consigne, mode, ventilation) quand il y a plus à choisir que marche / arrêt.
 

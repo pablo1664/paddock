@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from custom_components.paddock.automations_model import (
     Invalid,
     allowed_entities,
+    allowed_sensors,
     clean,
     conditions_met,
     enabled,
@@ -14,6 +15,7 @@ from custom_components.paddock.automations_model import (
     people,
     presence_event,
     runs_on,
+    sensor_event,
     service_calls,
     started_since,
     watched_entities,
@@ -268,3 +270,153 @@ def test_automations_are_on_unless_paddock_yaml_turns_them_off():
     assert enabled(None)
     assert enabled({**CONFIG, "automations": {"enabled": True}})
     assert not enabled({**CONFIG, "automations": {"enabled": False}})
+
+
+SENSOR_CONFIG = {
+    **CONFIG,
+    "lighting": {"lights": [{"entity": "light.living_room", "presence": "binary_sensor.living_room_presence"}], "scenes": [{"entity": "scene.relax"}]},
+    "cameras": {"list": [{"entity": "camera.front_door", "person": "binary_sensor.front_door_person"}, {"entity": "camera.garden"}]},
+    "automations": {"sensors": [{"entity": "binary_sensor.front_door", "name": "Front door"}, {"entity": "sensor.temperature", "name": "Not a detector"}]},
+}
+SENSORS = allowed_sensors(SENSOR_CONFIG)
+PRESENCE = "binary_sensor.living_room_presence"
+
+
+def test_only_sensors_named_in_paddock_yaml_can_be_used():
+    assert SENSORS == {"binary_sensor.front_door", PRESENCE, "binary_sensor.front_door_person"}
+    assert allowed_sensors(CONFIG) == set() and allowed_sensors(None) == set()
+
+
+def test_a_sensor_can_start_an_automation():
+    kept = clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "off", "for": 5, "days": [5, 6], "extra": 1}), ALLOWED, SENSORS)
+    assert kept["trigger"] == {"type": "sensor", "entity": PRESENCE, "event": "off", "for": 5, "days": [5, 6]}
+    # at once: no delay is kept
+    assert clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on", "for": 0}), ALLOWED, SENSORS)["trigger"] == {"type": "sensor", "entity": PRESENCE, "event": "on"}
+
+
+@pytest.mark.parametrize(
+    ("trigger", "code"),
+    [
+        ({"type": "sensor", "entity": "binary_sensor.neighbour", "event": "on"}, "sensor"),
+        ({"type": "sensor", "entity": "sensor.temperature", "event": "on"}, "sensor"),
+        ({"type": "sensor", "event": "on"}, "sensor"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "moving"}, "trigger"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "off", "for": 600}, "delay"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "off", "for": "5"}, "delay"),
+    ],
+)
+def test_a_sensor_trigger_is_refused(trigger, code):
+    with pytest.raises(Invalid, match=code):
+        clean(automation(trigger=trigger), ALLOWED, SENSORS)
+    # without the sensors of paddock.yaml, no sensor at all
+    with pytest.raises(Invalid):
+        clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on"}), ALLOWED)
+
+
+def test_a_sensor_can_be_a_condition():
+    empty, seen = {"type": "sensor", "entity": PRESENCE, "state": "off"}, {"type": "sensor", "entity": "binary_sensor.front_door_person", "state": "on"}
+    kept = clean(automation(conditions=[seen, {**empty, "extra": 1}, LAMP_OFF, NIGHT]), ALLOWED, SENSORS)
+    assert kept["conditions"] == [NIGHT, LAMP_OFF, seen, empty]
+    # an automation started by a sensor can ask about another one, and about itself (which says nothing, but is not refused)
+    started = clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on"}, conditions=[seen]), ALLOWED, SENSORS)
+    assert started["conditions"] == [seen]
+    for bad, code in (({**empty, "entity": "binary_sensor.neighbour"}, "sensor"), ({**empty, "state": "open"}, "sensor")):
+        with pytest.raises(Invalid, match=code):
+            clean(automation(conditions=[bad]), ALLOWED, SENSORS)
+    with pytest.raises(Invalid, match="conditions"):
+        clean(automation(conditions=[empty, {**empty, "state": "on"}]), ALLOWED, SENSORS)
+
+    met = lambda condition, state: conditions_met([condition], None, None, 0, {} if state is None else {condition["entity"]: state})  # noqa: E731
+    assert met(empty, "off") and not met(empty, "on")
+    assert met(seen, "on") and not met(seen, "off")
+    assert not met(empty, "unavailable") and not met(seen, "unknown") and not met(empty, None)
+    assert watched_entities(kept["conditions"], ALLOWED, SENSORS) == ["light.living_room", "binary_sensor.front_door_person", PRESENCE]
+    # taken out of paddock.yaml since: not looked at any more
+    assert watched_entities(kept["conditions"], ALLOWED, {PRESENCE}) == ["light.living_room", PRESENCE]
+
+
+def test_what_a_change_of_a_sensor_means():
+    assert sensor_event("off", "on") == "on"
+    assert sensor_event("on", "off") == "off"
+    assert sensor_event("on", "on") is None
+    # it stopped answering, or it is seen for the first time: no change to tell
+    assert sensor_event("on", "unavailable") is None and sensor_event(None, "on") is None and sensor_event("off", None) is None
+
+
+HEATED = {**CONFIG, "home": {**CONFIG["home"], "climate": {"entity": "climate.office", "name": "Office heating"}}}
+HEATING = allowed_entities(HEATED)
+OFFICE = "climate.office"
+
+
+def test_the_thermostat_of_the_home_can_heat_follow_its_programme_or_stop():
+    assert HEATING[OFFICE] == {"heat", "auto", "off"}
+    assert OFFICE not in ALLOWED
+    # a thermostat that is not a climate entity has no modes to set
+    assert "switch.heater" not in allowed_entities({"home": {"climate": {"entity": "switch.heater"}}})
+    # asked like a light: on or off
+    assert device_states(HEATING[OFFICE]) == ("on", "off")
+
+
+def test_heating_keeps_a_preset_or_a_temperature():
+    def kept(action):
+        return clean(automation(actions=[{"entity": OFFICE, **action}]), HEATING)["actions"][0]
+
+    assert kept({"do": "heat"}) == {"entity": OFFICE, "do": "heat"}
+    assert kept({"do": "heat", "preset": "comfort"}) == {"entity": OFFICE, "do": "heat", "preset": "comfort"}
+    assert kept({"do": "heat", "value": 20.3}) == {"entity": OFFICE, "do": "heat", "value": 20.5}
+    # nothing more is kept once it is switched off or left to its programme
+    assert kept({"do": "off", "preset": "comfort", "value": 20}) == {"entity": OFFICE, "do": "off"}
+    assert kept({"do": "auto", "value": 20}) == {"entity": OFFICE, "do": "auto"}
+
+
+@pytest.mark.parametrize(
+    "action, code",
+    [
+        ({"do": "on"}, "device"),
+        ({"do": "heat", "value": 60}, "temperature"),
+        ({"do": "heat", "value": "20"}, "temperature"),
+        ({"do": "heat", "value": True}, "temperature"),
+        ({"do": "heat", "preset": "comfort; rm"}, "preset"),
+        ({"do": "heat", "preset": 3}, "preset"),
+    ],
+)
+def test_heating_is_refused(action, code):
+    with pytest.raises(Invalid, match=code):
+        clean(automation(actions=[{"entity": OFFICE, **action}]), HEATING)
+    # and a light cannot be asked to heat
+    with pytest.raises(Invalid, match="device"):
+        clean(automation(actions=[{"entity": "light.living_room", "do": "heat"}]), HEATING)
+
+
+def test_heating_sets_the_mode_then_what_it_is_asked_for():
+    assert service_calls([{"entity": OFFICE, "do": "heat", "preset": "comfort"}], HEATING) == [
+        ("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"}),
+        ("climate", "set_preset_mode", {"entity_id": OFFICE, "preset_mode": "comfort"}),
+    ]
+    assert service_calls([{"entity": OFFICE, "do": "heat", "value": 20.5}, {"entity": "light.living_room", "do": "on"}], HEATING) == [
+        ("homeassistant", "turn_on", {"entity_id": ["light.living_room"]}),
+        ("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"}),
+        ("climate", "set_temperature", {"entity_id": OFFICE, "temperature": 20.5}),
+    ]
+    assert service_calls([{"entity": OFFICE, "do": "auto"}], HEATING) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "auto"})]
+    assert service_calls([{"entity": OFFICE, "do": "off"}], HEATING) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "off"})]
+    # taken out of paddock.yaml, it is left alone
+    assert service_calls([{"entity": OFFICE, "do": "heat"}], ALLOWED) == []
+
+
+def test_the_end_of_a_range_stops_the_heating_it_started_and_the_reverse():
+    off = [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "off"})]
+    assert service_calls([{"entity": OFFICE, "do": "heat", "preset": "comfort"}], HEATING, reverse=True) == off
+    assert service_calls([{"entity": OFFICE, "do": "auto"}], HEATING, reverse=True) == off
+    # stopped for a while, it heats again with the setting it has
+    assert service_calls([{"entity": OFFICE, "do": "off"}], HEATING, reverse=True) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"})]
+
+
+def test_the_heating_is_on_in_any_mode_but_off():
+    on = [{"type": "device", "entity": OFFICE, "state": "on"}]
+    off = [{"type": "device", "entity": OFFICE, "state": "off"}]
+    for state, expected in (("heat", True), ("auto", True), ("off", False), ("unavailable", False)):
+        assert conditions_met(on, 1, True, 600, {OFFICE: state}) is expected
+    assert conditions_met(off, 1, True, 600, {OFFICE: "off"}) is True
+    assert conditions_met(off, 1, True, 600, {OFFICE: "heat"}) is False
+    assert conditions_met(off, 1, True, 600, {OFFICE: "unavailable"}) is False
