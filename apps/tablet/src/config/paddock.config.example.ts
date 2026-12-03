@@ -57,12 +57,20 @@ export const config: PaddockConfig = {
     green: 'sensor.solar_self_consumed_energy',
     discharge: 'sensor.battery_discharge_energy',
     charge: 'sensor.battery_charge_energy',
+    // Live grid power from the meter (W, kW or VA)
     power: 'sensor.grid_power',
+    // Gas meter, cumulative kWh (it often reports a day or two late)
     gas: 'sensor.gas_energy',
-    tempo: {
-      today: 'sensor.tempo_today',
-      tomorrow: 'sensor.tempo_tomorrow',
-      remaining: { blue: 'sensor.tempo_blue_days_left', white: 'sensor.tempo_white_days_left', red: 'sensor.tempo_red_days_left' },
+    // A rate with coloured days: the colours are the states of the sensors, named as you like
+    rate: {
+      name: 'Day rate',
+      today: 'sensor.rate_today',
+      tomorrow: 'sensor.rate_tomorrow',
+      colours: [
+        { state: 'Blue', name: 'Blue day', tone: 'blue', left: 'sensor.rate_blue_days_left' },
+        { state: 'White', name: 'White day', tone: 'white', alert: 'eve', left: 'sensor.rate_white_days_left' },
+        { state: 'Red', name: 'Red day', tone: 'red', alert: 'both', left: 'sensor.rate_red_days_left' },
+      ],
     },
   },
   outdoor: {
@@ -190,8 +198,8 @@ export const config: PaddockConfig = {
       { label: 'Office', icon: 'desk', tone: 'blue', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity' },
     ],
     pool: 'sensor.pool_temperature',
-    // Tempo colours of today and tomorrow, from energy.tempo
-    tempo: true,
+    // Colours of the rate of the day, from energy.rate
+    rate: true,
   },
   // A tablet opened with ?tablet=office shows its own rooms in the side panel
   tablets: {

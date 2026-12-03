@@ -71,8 +71,8 @@
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | facultatif | Capteurs qui remplacent les valeurs de l'entité météo. |
 | `sidebar.indoor[]` | obligatoire, peut être vide | Jusqu'à deux pièces : `label`, `icon`, `tone` (`accent` ou `blue`), `temperature`, `humidity` facultatif. |
 | `sidebar.pool` | facultatif | Capteur de température de la piscine. |
-| `sidebar.tempo` | facultatif | `true` : couleurs Tempo du jour et du lendemain sous les températures intérieures (il faut `energy.tempo`). |
-| `tablets.<nom>` | facultatif | Ce qu’une tablette montre différemment : `indoor` (remplace `sidebar.indoor`), `homeActions` (entités des actions de chauffage proposées sur son accueil, dans l’ordre). Choisie avec `/local/paddock.html?tablet=<nom>`, retenue sur l’appareil ; `?tablet=` l’oublie. |
+| `sidebar.rate` | facultatif | `true` : couleurs du tarif du jour et du lendemain sous les températures intérieures (il faut `energy.rate`). |
+| `tablets.<nom>` | facultatif | Ce qu'une tablette montre différemment : `indoor` (remplace `sidebar.indoor`), `homeActions` (entités des actions de chauffage proposées sur son accueil, dans l'ordre). Choisie avec `/local/paddock.html?tablet=<nom>`, retenue sur l'appareil ; `?tablet=` l'oublie. |
 
 ## cameras — les caméras (bloc facultatif)
 
@@ -116,20 +116,23 @@
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
 `batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
-`autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée du réseau, en W, kW ou VA),
-`gas` (capteur de gaz en kWh cumulés), `tempo` (voir ci-dessous).
+`autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée tirée du réseau, en W, kW ou VA : la carte Réseau l'affiche au lieu de la moyenne de la dernière demi-heure), `gas` (capteur de gaz en kWh cumulés : le compteur remonte souvent ses relevés avec un ou deux jours de retard, la carte Gaz montre donc le dernier jour connu, avec sa date).
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 
-Le compteur de gaz remonte souvent ses relevés avec un ou deux jours de retard : l'écran montre le dernier jour connu, avec sa date.
+### energy.rate — le tarif du jour (bloc facultatif)
+
+Pour un tarif dont le prix dépend de la couleur du jour (Tempo en France, par exemple). Une carte sur l'écran Énergie,
+avec la couleur du jour et du lendemain et les jours restants, et des alertes sur l'accueil.
 
 | Réglage | | |
 |---|---|---|
-| `energy.tempo.today` | obligatoire dans le bloc | Capteur de la couleur du jour, option Tempo : `Bleu`, `Blanc`, `Rouge` (ou `Blue`, `White`, `Red`), comme ceux de l'intégration RTE Tempo. |
-| `energy.tempo.tomorrow` | facultatif | Couleur du lendemain (inconnue jusqu'à sa publication, vers 11 h). |
-| `energy.tempo.remaining` | facultatif | `blue`, `white`, `red` : capteurs des jours restants de chaque couleur dans la saison. |
+| `energy.rate.name` | obligatoire | Titre de la carte, par exemple le nom de l'offre. |
+| `energy.rate.today` | obligatoire | Capteur dont l'état est la couleur du jour. |
+| `energy.rate.tomorrow` | facultatif | Même chose pour le lendemain (inconnu jusqu'à sa publication). |
+| `energy.rate.colours[]` | obligatoire | Une entrée par couleur : `state` (l'état du capteur, par exemple `Rouge`), `name` (nom affiché), `tone` (`blue`, `white`, `red`, `green` ou `yellow`) ; facultatifs : `alert` (`day` : une alerte ce jour-là, `eve` : la veille, `both` : les deux), `left` (capteur des jours restants de cette couleur). |
 
-Avec `tempo`, l'accueil affiche une alerte un jour rouge, et la veille d'un jour blanc ou rouge.
+Avec l'intégration RTE Tempo, les états sont `Bleu`, `Blanc` et `Rouge`.
 
 ## heating — le chauffage (bloc facultatif)
 

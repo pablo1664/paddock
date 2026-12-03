@@ -83,13 +83,25 @@ energy:
   charge: sensor.battery_charge_energy
   power: sensor.grid_power
   gas: sensor.gas_energy
-  tempo:
-    today: sensor.tempo_today
-    tomorrow: sensor.tempo_tomorrow
-    remaining:
-      blue: sensor.tempo_blue_days_left
-      white: sensor.tempo_white_days_left
-      red: sensor.tempo_red_days_left
+  rate:
+    name: Day rate
+    today: sensor.rate_today
+    tomorrow: sensor.rate_tomorrow
+    colours:
+      - state: Blue
+        name: Blue day
+        tone: blue
+        left: sensor.rate_blue_days_left
+      - state: White
+        name: White day
+        tone: white
+        alert: eve
+        left: sensor.rate_white_days_left
+      - state: Red
+        name: Red day
+        tone: red
+        alert: both
+        left: sensor.rate_red_days_left
 outdoor:
   pool: sensor.pool_temperature
   poolDevice:
@@ -311,7 +323,7 @@ sidebar:
       temperature: sensor.office_temperature
       humidity: sensor.office_humidity
   pool: sensor.pool_temperature
-  tempo: true
+  rate: true
 tablets:
   office:
     indoor:

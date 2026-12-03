@@ -71,7 +71,7 @@
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | optional | Sensors that replace the weather entity's values. |
 | `sidebar.indoor[]` | required, may be empty | Up to two rooms: `label`, `icon`, `tone` (`accent` or `blue`), `temperature`, optional `humidity`. |
 | `sidebar.pool` | optional | Pool temperature sensor. |
-| `sidebar.tempo` | optional | `true`: today's and tomorrow's Tempo colours under the indoor temperatures (needs `energy.tempo`). |
+| `sidebar.rate` | optional | `true`: today's and tomorrow's colour of the rate of the day under the indoor temperatures (needs `energy.rate`). |
 | `tablets.<name>` | optional | What one tablet shows differently: `indoor` (replaces `sidebar.indoor`), `homeActions` (entities of heating actions offered on its Home page, in order). Chosen with `/local/paddock.html?tablet=<name>`, remembered on the device; `?tablet=` forgets it. |
 
 ## cameras (optional block)
@@ -116,20 +116,23 @@
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
 `batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
-`autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA),
-`gas` (cumulative gas sensor in kWh), `tempo` (see below).
+`autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA: the grid card shows it instead of the last half hour's average), `gas` (cumulative gas sensor in kWh: gas meters often report a day or two late, so the gas card shows the last day known, with its date).
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.
 
-Gas meters often report a day or two late: the screen shows the last day known, with its date.
+### energy.rate — the rate of the day (optional block)
+
+For a rate whose price depends on the colour of the day (Tempo in France, for instance). A card on the Energy page,
+with today's and tomorrow's colour and the days left, and alerts on the Home page.
 
 | Setting | | |
 |---|---|---|
-| `energy.tempo.today` | required in the block | Sensor of today's colour on the French Tempo rate: `Bleu`, `Blanc`, `Rouge` (or `Blue`, `White`, `Red`), like those of the RTE Tempo integration. |
-| `energy.tempo.tomorrow` | optional | Tomorrow's colour (unknown until it is published, around 11:00). |
-| `energy.tempo.remaining` | optional | `blue`, `white`, `red`: sensors of the days of each colour left in the season. |
+| `energy.rate.name` | required | Title of the card, e.g. the name of the offer. |
+| `energy.rate.today` | required | Sensor whose state is today's colour. |
+| `energy.rate.tomorrow` | optional | Same for tomorrow (unknown until it is published). |
+| `energy.rate.colours[]` | required | One entry per colour: `state` (the sensor's state, e.g. `Red`), `name` (shown name), `tone` (`blue`, `white`, `red`, `green` or `yellow`); optional: `alert` (`day`: an alert on such a day, `eve`: the day before, `both`), `left` (sensor of the days of this colour left). |
 
-With `tempo`, the Home page shows an alert on a red day, and the day before a white or red day.
+With the RTE Tempo integration, the states are `Bleu`, `Blanc` and `Rouge`.
 
 ## heating (optional block)
 

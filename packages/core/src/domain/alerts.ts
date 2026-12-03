@@ -1,6 +1,6 @@
 import type { AlertsConfig } from '../config/schema'
+import type { RateColourConfig } from '../config/schema'
 import { numericState, type HassEntities } from '../ha/types'
-import type { TempoColor } from './tempo'
 
 export type Alert =
   | { kind: 'gate-open'; minutes: number }
@@ -10,8 +10,8 @@ export type Alert =
   | { kind: 'rain'; minutes: number; text: string }
   | { kind: 'person'; camera: string }
   | { kind: 'doorbell' }
-  /** Tempo rate: a red day today or tomorrow, a white day tomorrow (time to plan the heating). */
-  | { kind: 'tempo'; day: 'today' | 'tomorrow'; color: 'white' | 'red' }
+  /** A colour of the rate of the day that asked for an alert (`energy.rate`). */
+  | { kind: 'rate'; day: 'today' | 'tomorrow'; name: string; tone: RateColourConfig['tone'] }
 
 export interface AlertInputs {
   entities: HassEntities
@@ -22,12 +22,12 @@ export interface AlertInputs {
   gateAlertAfter: number
   /** Someone rang in the last 2 minutes */
   ringing?: boolean
-  /** Tempo colours, when the Energy settings have them */
-  tempo?: { today: TempoColor | null; tomorrow: TempoColor | null }
+  /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
+  rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, tempo }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
@@ -41,8 +41,7 @@ export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAl
     urgent.push({ kind: 'vigilance', level: vig.state.toLowerCase(), risks })
   }
 
-  if (tempo?.today === 'red') urgent.push({ kind: 'tempo', day: 'today', color: 'red' })
-  if (tempo?.tomorrow === 'red' || tempo?.tomorrow === 'white') urgent.push({ kind: 'tempo', day: 'tomorrow', color: tempo.tomorrow })
+  for (const r of rate ?? []) urgent.push({ kind: 'rate', day: r.day, name: r.colour.name, tone: r.colour.tone })
 
   for (const name of offline) rest.push({ kind: 'offline', name })
 

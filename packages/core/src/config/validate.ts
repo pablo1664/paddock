@@ -138,11 +138,20 @@ const SHAPE: Shape = {
       charge: opt(ent('sensor')),
       power: opt(ent('sensor')),
       gas: opt(ent('sensor')),
-      tempo: opt(
+      rate: opt(
         obj({
+          name: str,
           today: ent('sensor'),
           tomorrow: opt(ent('sensor')),
-          remaining: opt(obj({ blue: opt(ent('sensor')), white: opt(ent('sensor')), red: opt(ent('sensor')) })),
+          colours: list(
+            obj({
+              state: str,
+              name: str,
+              tone: choice('blue', 'white', 'red', 'green', 'yellow'),
+              alert: opt(choice('day', 'eve', 'both')),
+              left: opt(ent('sensor')),
+            }),
+          ),
         }),
       ),
     }),
@@ -215,8 +224,8 @@ const SHAPE: Shape = {
     outdoorTemperature: opt(ent('sensor')),
     outdoorHumidity: opt(ent('sensor')),
     indoor: list(indoorRoom),
+    rate: opt(bool),
     pool: opt(ent('sensor')),
-    tempo: opt(bool),
   }),
 }
 

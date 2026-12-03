@@ -66,6 +66,14 @@
   --tone: var(--pd-coral);
 }
 
+.green {
+  --tone: var(--pd-green);
+}
+
+.yellow {
+  --tone: var(--pd-accent);
+}
+
 .unknown {
   --tone: var(--pd-track);
 }
@@ -95,4 +103,9 @@
   height: 10px;
   border-radius: 999px;
   background: var(--tone);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .label {
+  font-size: 19px;
 }

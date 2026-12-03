@@ -1,8 +1,8 @@
-import type { TempoDay } from '../TempoCard/TempoCard'
-import styles from './TempoStrip.module.css'
+import type { RateDay } from '../RateCard/RateCard'
+import styles from './RateStrip.module.css'
 
-/** Today's and tomorrow's Tempo colours, small, for the side panel. */
-export function TempoStrip({ title, days }: { title: string; days: TempoDay[] }) {
+/** Today's and tomorrow's colour of the rate of the day, small, for the side panel. */
+export function RateStrip({ title, days }: { title: string; days: RateDay[] }) {
   return (
     <div className={styles.strip}>
       <span className={styles.title}>{title}</span>

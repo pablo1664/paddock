@@ -150,14 +150,29 @@ export interface MusicConfig {
   playlist?: string
 }
 
-/** French "Tempo" electricity rate: colour of the day (e.g. from the RTE Tempo integration). */
-export interface TempoConfig {
-  /** Sensor whose state is today's colour: Bleu / Blanc / Rouge (or Blue / White / Red). */
+/** One colour (or level) of a rate with coloured days. */
+export interface RateColourConfig {
+  /** The sensor's state for this colour, as Home Assistant reports it, e.g. "Rouge" or "RED". */
+  state: string
+  /** Shown name, e.g. "Red day". */
+  name: string
+  /** Colour of the swatch. */
+  tone: 'blue' | 'white' | 'red' | 'green' | 'yellow'
+  /** An alert on the Home page: on such a day (`day`), the day before (`eve`), or both. */
+  alert?: 'day' | 'eve' | 'both'
+  /** Sensor counting the days of this colour left in the season. */
+  left?: string
+}
+
+/** A rate whose price depends on the colour of the day (for instance Tempo in France). */
+export interface RateConfig {
+  /** Title of the card, e.g. the name of the offer. */
+  name: string
+  /** Sensor whose state is today's colour (one of `colours[].state`). */
   today: string
-  /** Same for tomorrow (unknown until it is published, around 11:00). */
+  /** Same for tomorrow, often published during the day: unknown until then. */
   tomorrow?: string
-  /** Sensors counting the days of each colour left in the season. */
-  remaining?: { blue?: string; white?: string; red?: string }
+  colours: RateColourConfig[]
 }
 
 export interface EnergyConfig {
@@ -185,8 +200,8 @@ export interface EnergyConfig {
   power?: string
   /** Cumulative gas sensor (kWh). Gas meters often report a day or two late: the last day known is shown, with its date. */
   gas?: string
-  /** Tempo rate: colour of today and tomorrow on the Energy page, and an alert on the Home page before a red day. */
-  tempo?: TempoConfig
+  /** Rate of the day: today's and tomorrow's colour on the Energy page, alerts on the Home page. */
+  rate?: RateConfig
 }
 
 export interface DeviceConfig {
@@ -304,66 +319,6 @@ export interface CamerasConfig {
    * `media-source://media_source/local/eufy_home_security`. Without it the Events tab stays empty.
    */
   eventsRoot?: string
-}
-
-/** One room of the Heating page. */
-export interface HeatingZoneConfig {
-  name: string
-  /** Material Symbols name, e.g. 'fireplace', 'bed', 'desk'. */
-  icon: string
-  /** climate entity of the room. Omit for a room that only has a temperature sensor. */
-  entity?: string
-  /** Sensor giving the room's real temperature; wins over the thermostat's own (a heater's probe is often wrong). */
-  temperature?: string
-  humidity?: string
-  /**
-   * Sensor whose value is shown as the setpoint instead of the thermostat's, e.g. a setpoint computed by
-   * your automations. The zone is then read-only.
-   */
-  setpoint?: string
-  /** true: shows the setpoint without − / + nor power button, when your automations set it. */
-  readOnly?: boolean
-  /**
-   * Modes offered in the room's panel (a press on the tile opens it), among the thermostat's own
-   * (off, heat, cool, auto, dry, fan_only, heat_cool). Default: all of them.
-   */
-  modes?: string[]
-  /**
-   * Fan speeds offered in the panel, in this order, with their shown names, e.g. `{ quiet: '1', low: '2' }`
-   * (a pellet stove's power). Default: all the thermostat's fan modes, as it names them.
-   */
-  fanModes?: Record<string, string>
-  /**
-   * true: also on the Home page, in place of the thermostat when `home.climate` is not set (up to 4 rooms).
-   * When no room says so, the first rooms are shown.
-   */
-  home?: boolean
-}
-
-/** A button of the Heating page. */
-export interface HeatingActionConfig {
-  /**
-   * input_boolean, switch, fan…: switched on and off.
-   * script, scene, button: started with a press, never stopped from the wall.
-   */
-  entity: string
-  name: string
-  icon: string
-  /** Line under the name, e.g. "Radiator off, fan stopped". */
-  detail?: string
-  /** true: also among the quick actions of the Home page. */
-  home?: boolean
-}
-
-export interface HeatingConfig {
-  /** Rooms, one tile each, in this order. */
-  zones: HeatingZoneConfig[]
-  /** input_select or select of a house-wide mode (comfort, eco, away…), shown as a row of choices. */
-  mode?: { entity: string; name: string; labels?: Record<string, string> }
-  /** Buttons: airing a room, a boost, "going upstairs"… Can be empty. */
-  actions: HeatingActionConfig[]
-  /** Values shown as a list (outdoor temperature, a computed setpoint…). */
-  readings?: { name: string; entity: string; icon?: string }[]
 }
 
 export interface AutomationsConfig {
@@ -492,7 +447,7 @@ export interface PaddockConfig {
     outdoorHumidity?: string
     indoor: IndoorSensorConfig[]
     pool?: string
-    /** true: today's and tomorrow's Tempo colours under the indoor temperatures (needs `energy.tempo`). */
-    tempo?: boolean
+    /** true: today's and tomorrow's colour of the rate of the day under the indoor temperatures (needs `energy.rate`). */
+    rate?: boolean
   }
 }

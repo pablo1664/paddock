@@ -53,6 +53,14 @@
   --tone: var(--pd-coral);
 }
 
+.green {
+  --tone: var(--pd-green);
+}
+
+.yellow {
+  --tone: var(--pd-accent);
+}
+
 .unknown {
   --tone: var(--pd-track);
 }

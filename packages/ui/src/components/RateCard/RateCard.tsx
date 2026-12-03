@@ -1,26 +1,26 @@
 import { Icon } from '../Icon/Icon'
-import styles from './TempoCard.module.css'
+import styles from './RateCard.module.css'
 
-export type TempoTone = 'blue' | 'white' | 'red' | 'unknown'
+export type RateTone = 'blue' | 'white' | 'red' | 'green' | 'yellow' | 'unknown'
 
-export interface TempoDay {
+export interface RateDay {
   /** "Today", "Tomorrow" */
   caption: string
   /** "Blue", "Not known yet" */
   label: string
-  tone: TempoTone
+  tone: RateTone
 }
 
-export interface TempoCardProps {
+export interface RateCardProps {
   title: string
-  today: TempoDay
-  tomorrow?: TempoDay
-  /** Days left in the season, e.g. [{ label: '18 red', tone: 'red' }] */
-  remaining: { label: string; tone: TempoTone }[]
+  today: RateDay
+  tomorrow?: RateDay
+  /** Days left in the season, e.g. [{ label: 'Red day · 18', tone: 'red' }] */
+  remaining: { label: string; tone: RateTone }[]
 }
 
-/** Colour of today and tomorrow on the Tempo electricity rate, and the days left. */
-export function TempoCard({ title, today, tomorrow, remaining }: TempoCardProps) {
+/** Rate of the day: the colour of today and tomorrow, and the days of each colour left. */
+export function RateCard({ title, today, tomorrow, remaining }: RateCardProps) {
   return (
     <div className={styles.card}>
       <div className={styles.head}>
@@ -31,7 +31,7 @@ export function TempoCard({ title, today, tomorrow, remaining }: TempoCardProps)
         {remaining.length > 0 && (
           <div className={styles.remaining}>
             {remaining.map((r) => (
-              <span key={r.tone} className={styles.left}>
+              <span key={r.label} className={styles.left}>
                 <span className={`${styles.dot} ${styles[r.tone]}`} />
                 {r.label}
               </span>
