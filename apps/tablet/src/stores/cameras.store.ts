@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { groupEvents, securityCalls, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
+import { doorbellMark, doorbellRang, groupEvents, securityCalls, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
 import { config } from '../config'
 import { ha, haImage } from '../ha'
 import { useHass } from './hass.store'
@@ -169,22 +169,14 @@ export const cameras = {
   },
 }
 
-/** Watches the doorbell event entity: its state (a timestamp) changes at each ring. */
+/** Watches the doorbell entity: an `event` (new timestamp) or a `binary_sensor` turning on at each ring. */
 let lastRing: string | undefined
 ha.onEntities((entities) => {
   const id = config.cameras?.doorbell?.event
   const e = id ? entities[id] : undefined
-  if (!e || ['unknown', 'unavailable'].includes(e.state)) {
-    if (lastRing === undefined && e) lastRing = e.state
-    return
-  }
-  if (lastRing === undefined) {
-    lastRing = e.state
-    return
-  }
-  if (e.state !== lastRing) {
-    lastRing = e.state
-    const t = Date.parse(e.state)
-    if (!Number.isNaN(t) && Date.now() - t < 120e3) setTimeout(cameras.ring, 0)
-  }
+  if (!e) return
+  const rang = doorbellRang(lastRing, e, Date.now())
+  // An event entity keeps its last timestamp across unavailable; a binary sensor remembers every state
+  if (lastRing === undefined || id!.startsWith('binary_sensor.') || !['unknown', 'unavailable'].includes(e.state)) lastRing = doorbellMark(e)
+  if (rang) setTimeout(cameras.ring, 0)
 })

@@ -25,7 +25,8 @@ the others are optional. This page says what each one expects from Home Assistan
 `Home`, `Away` and `Disarmed` — what the Eufy integration provides. Another alarm system needs a template
 `select` with those three options, or leave the setting out: the cameras still work.
 
-**Doorbell.** `cameras.doorbell.event` is an `event` entity that fires `ring`. When it rings, the tablet
+**Doorbell.** `cameras.doorbell.event` is an `event` entity that fires `ring`, or a binary sensor that turns
+`on` when someone rings (for example the "Visitor" sensor of a Reolink doorbell). When it rings, the tablet
 shows the doorbell camera full screen.
 
 **Camera events.** The *Events* tab of the Cameras screen shows the detections of the last seven days, camera by

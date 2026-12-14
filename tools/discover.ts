@@ -86,7 +86,7 @@ const sections: { setting: string; note: string; found: Found[] }[] = [
   { setting: 'home.alerts.batteries', note: 'Battery levels watched for the "low battery" alert.', found: domain('sensor').filter((e) => e.deviceClass === 'battery') },
   { setting: 'cameras.list', note: 'Cameras.', found: domain('camera') },
   { setting: 'cameras.list[].person', note: 'Person / occupancy / motion sensors (one per camera).', found: domain('binary_sensor').filter((e) => ['occupancy', 'motion'].includes(e.deviceClass) || /person/.test(e.entity)) },
-  { setting: 'cameras.doorbell.event', note: 'Doorbell events.', found: domain('event').filter((e) => e.deviceClass === 'doorbell' || /doorbell|ring/.test(e.entity)) },
+  { setting: 'cameras.doorbell.event', note: 'Doorbell events.', found: [...domain('event').filter((e) => e.deviceClass === 'doorbell' || /doorbell|ring/.test(e.entity)), ...domain('binary_sensor').filter((e) => /visitor|visiteur/.test(e.entity))] },
   { setting: 'cameras.security', note: 'Security mode selects (options Home / Away / Disarmed).', found: domain('select').filter((e) => /security|alarm/.test(e.entity)) },
   { setting: 'music.speakers', note: 'Music Assistant players (the Music page needs Music Assistant).', found: of('music_assistant', 'media_player') },
   { setting: 'gaming.console', note: 'PlayStation Network integration.', found: of('playstation_network') },

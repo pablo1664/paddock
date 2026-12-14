@@ -25,6 +25,26 @@ export function cameraColumns(count: number): number {
   return count <= 1 ? 1 : count <= 4 ? 2 : 3
 }
 
+/* ---- Doorbell ---- */
+
+/**
+ * The state of the doorbell entity to remember between two updates: an `event` entity changes its state
+ * (a timestamp) at each ring; a `binary_sensor` (e.g. Reolink "Visitor") turns `on` while someone rings.
+ */
+export function doorbellMark(e: HassEntity): string {
+  return e.entity_id.startsWith('binary_sensor.') ? `${e.state}@${e.last_changed}` : e.state
+}
+
+/** Has the doorbell just rung? `previous` is the mark of the last update, undefined at start (never a ring). */
+export function doorbellRang(previous: string | undefined, e: HassEntity, now: number): boolean {
+  if (previous === undefined || !isAvailable(e) || doorbellMark(e) === previous) return false
+  const binary = e.entity_id.startsWith('binary_sensor.')
+  // A sensor coming back from unavailable while on is not a ring: only off → on counts
+  if (binary && (e.state !== 'on' || !previous.startsWith('off@'))) return false
+  const t = Date.parse(binary ? e.last_changed : e.state)
+  return !Number.isNaN(t) && now - t < 120e3
+}
+
 /* ---- Security modes (Eufy-like select entities) ---- */
 
 export const SECURITY_MODES = ['Home', 'Away', 'Disarmed'] as const

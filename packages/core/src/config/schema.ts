@@ -310,6 +310,10 @@ export interface CameraConfig {
 
 export interface CamerasConfig {
   list: CameraConfig[]
+  /**
+   * The doorbell: `event` is an `event` entity that fires at each ring, or a `binary_sensor` that turns on
+   * when someone rings (e.g. the "Visitor" sensor of a Reolink doorbell); `camera` is the camera to show.
+   */
   doorbell?: { event: string; camera: string }
   /** select entities of the security system; the first one is read, all are set */
   security?: string[]

@@ -25,7 +25,8 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 `Home`, `Away` et `Disarmed`, ce que fournit l'intégration Eufy. Pour un autre système d'alarme, créez un
 `select` modèle avec ces trois options, ou laissez le réglage de côté : les caméras fonctionnent quand même.
 
-**Sonnette.** `cameras.doorbell.event` est une entité `event` qui émet `ring`. Quand on sonne, la tablette
+**Sonnette.** `cameras.doorbell.event` est une entité `event` qui émet `ring`, ou un capteur binaire qui passe
+à `on` quand on sonne (par exemple le capteur « Visiteur » d'une sonnette Reolink). Quand on sonne, la tablette
 affiche la caméra de la sonnette en plein écran.
 
 **Événements des caméras.** L'onglet *Événements* de l'écran Caméras montre les détections des sept derniers jours,
