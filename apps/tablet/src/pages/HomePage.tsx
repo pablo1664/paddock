@@ -4,6 +4,7 @@ import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
 import { SummaryWidget } from '../widgets/SummaryWidget'
 import { HomeHeatingWidget } from '../widgets/HomeHeatingWidget'
 import { HomeRoomsWidget } from '../widgets/HomeRoomsWidget'
+import { StatusWidget } from '../widgets/StatusWidget'
 import { ThermostatWidget } from '../widgets/ThermostatWidget'
 import { config } from '../config'
 import styles from './HomePage.module.css'
@@ -26,6 +27,7 @@ export function HomePage() {
         )}
         {gateCard && <GateWidget />}
       </div>
+      <StatusWidget />
       <div className={styles.quick}>
         <QuickActionsWidget />
       </div>

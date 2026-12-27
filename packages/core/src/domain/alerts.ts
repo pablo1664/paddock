@@ -1,6 +1,7 @@
 import type { AlertsConfig } from '../config/schema'
 import type { RateColourConfig } from '../config/schema'
 import { numericState, type HassEntities } from '../ha/types'
+import type { Openings } from './status'
 
 export type Alert =
   | { kind: 'gate-open'; minutes: number }
@@ -8,6 +9,10 @@ export type Alert =
   | { kind: 'battery'; name: string; percent: number }
   | { kind: 'vigilance'; level: string; risks: string[] }
   | { kind: 'rain'; minutes: number; text: string }
+  /** Rain is coming and these are open: replaces the plain rain alert. */
+  | { kind: 'rain-open'; minutes: number; names: string[] }
+  /** A door open for longer than its delay (`home.status`). */
+  | { kind: 'left-open'; name: string; minutes: number }
   | { kind: 'person'; camera: string }
   | { kind: 'doorbell' }
   /** A colour of the rate of the day that asked for an alert (`energy.rate`). */
@@ -24,10 +29,12 @@ export interface AlertInputs {
   ringing?: boolean
   /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
   rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
+  /** Doors and windows of `home.status` (see `readOpenings`) */
+  openings?: Openings
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate, openings }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
@@ -59,8 +66,12 @@ export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAl
       .map(([k, v]) => [parseInt(k), v] as const)
       .sort((a, b) => a[0] - b[0])
       .find(([, v]) => !/sec/i.test(v))
-    if (wet) rest.push({ kind: 'rain', minutes: wet[0], text: wet[1] })
+    const exposed = (openings?.open ?? []).filter((o) => o.rain).map((o) => o.name)
+    if (wet && exposed.length) urgent.push({ kind: 'rain-open', minutes: wet[0], names: exposed })
+    else if (wet) rest.push({ kind: 'rain', minutes: wet[0], text: wet[1] })
   }
+
+  for (const o of openings?.open ?? []) if (o.forgotten) urgent.push({ kind: 'left-open', name: o.name, minutes: o.minutes })
 
   const gate: Alert[] = gateOpenMinutes !== null && gateOpenMinutes >= gateAlertAfter ? [{ kind: 'gate-open', minutes: gateOpenMinutes }] : []
   return [...gate, ...urgent, ...rest]

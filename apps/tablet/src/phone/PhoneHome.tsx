@@ -9,6 +9,7 @@ import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
 import { SummaryWidget } from '../widgets/SummaryWidget'
 import { HomeHeatingWidget } from '../widgets/HomeHeatingWidget'
 import { HomeRoomsWidget } from '../widgets/HomeRoomsWidget'
+import { StatusWidget } from '../widgets/StatusWidget'
 import { ThermostatWidget } from '../widgets/ThermostatWidget'
 import { config } from '../config'
 import { WeatherWidget } from '../widgets/WeatherWidget'
@@ -36,6 +37,7 @@ export function PhoneHome() {
       ) : (
         <HomeHeatingWidget wide compact />
       )}
+      <StatusWidget />
       {config.home.gate?.place !== 'quick' && (
         <div className={styles.gate}>
           <GateWidget />

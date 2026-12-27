@@ -75,6 +75,12 @@ const SHAPE: Shape = {
         }),
       ),
     ),
+    status: opt(
+      obj({
+        openings: list(obj({ name: str, entity: ent('binary_sensor'), rain: opt(bool), alertAfterMinutes: opt(num) })),
+        alarm: opt(ent('alarm_control_panel')),
+      }),
+    ),
     gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num, place: opt(choice('card', 'quick')) })),
     cinema: opt(
       obj({

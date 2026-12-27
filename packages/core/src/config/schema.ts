@@ -404,6 +404,24 @@ export interface HomeRoomConfig {
   devices: RoomDeviceConfig[]
 }
 
+/** A door or window with a contact sensor (on = open). */
+export interface OpeningConfig {
+  name: string
+  entity: string
+  /** true: rain can come in, an alert says to close it when rain is expected (needs `home.alerts.nextRain`). */
+  rain?: boolean
+  /** An alert appears when it stays open longer than this; absent = never. */
+  alertAfterMinutes?: number
+}
+
+/** One line of the Home page, read only: doors and windows, covers, alarm, electricity. */
+export interface HomeStatusConfig {
+  /** Doors and windows to the outside. The gate of `home.gate` is counted too. */
+  openings: OpeningConfig[]
+  /** alarm_control_panel whose state is shown (nothing is armed or disarmed from here). */
+  alarm?: string
+}
+
 /** A button of the Heating page. */
 export interface HeatingActionConfig {
   /**
@@ -456,6 +474,8 @@ export interface PaddockConfig {
      * and instead of the zones marked `home`: up to 4 next to the gate card, 6 without it.
      */
     rooms?: HomeRoomConfig[]
+    /** Is everything closed, and is anything unusual: one read-only line under the tiles. */
+    status?: HomeStatusConfig
     gate?: GateConfig
     cinema?: CinemaConfig
     alerts: AlertsConfig

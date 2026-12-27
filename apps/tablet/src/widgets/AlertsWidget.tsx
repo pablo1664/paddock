@@ -9,6 +9,7 @@ import { useHass } from '../stores/hass.store'
 import { useLightList } from '../stores/lights.store'
 import { useClock, useMinute } from '../stores/clock.store'
 import { useCameras } from '../stores/cameras.store'
+import { useOpenings } from '../stores/status.store'
 
 const ICONS: Record<Alert['kind'], string> = {
   'gate-open': 'garage_door_open',
@@ -19,6 +20,8 @@ const ICONS: Record<Alert['kind'], string> = {
   person: 'person_alert',
   doorbell: 'doorbell',
   rate: 'event_upcoming',
+  'rain-open': 'rainy',
+  'left-open': 'door_open',
 }
 
 function chip(a: Alert): AlertChip {
@@ -34,6 +37,10 @@ function chip(a: Alert): AlertChip {
       return { icon, title: t('alert.vigilance', { level: a.level }), detail: a.risks.join(', ') }
     case 'rain':
       return { icon, title: a.minutes === 0 ? t('alert.raining') : t('alert.rainIn', { n: a.minutes }), detail: a.text }
+    case 'rain-open':
+      return { icon, title: t('alert.rainOpen'), detail: a.names.join(', ') }
+    case 'left-open':
+      return { icon, title: t('alert.leftOpen'), detail: t('alert.leftOpenDetail', { name: a.name, n: a.minutes }) }
     case 'person':
       return { icon, title: t('alert.person'), detail: a.camera }
     case 'doorbell':
@@ -57,6 +64,7 @@ export function AlertsWidget() {
   const covers = useCoverList()
   const gate = useGate()
   const now = useMinute() * 60000
+  const openings = useOpenings()
   const ringAt = useCameras((s) => s.ringAt)
   const ringing = useClock((s) => s.now - ringAt < 120e3)
 
@@ -70,6 +78,7 @@ export function AlertsWidget() {
     config: { ...config.home.alerts, people: PEOPLE },
     ringing,
     offline,
+    openings,
     gateOpenMinutes: gate?.state === 'open' ? minutesOpen(gate, now) : null,
     gateAlertAfter: config.home.gate?.alertAfterMinutes ?? 10,
     rate: RATE ? rateAlerts(rateDays(entities, RATE)) : undefined,
