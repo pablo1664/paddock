@@ -62,6 +62,19 @@ const SHAPE: Shape = {
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
+    rooms: opt(
+      list(
+        obj({
+          name: str,
+          icon: str,
+          temperature: ent('sensor'),
+          humidity: opt(ent('sensor')),
+          target: opt(ent('sensor', 'input_number')),
+          windows: opt(list(ent('binary_sensor'))),
+          devices: list(obj({ name: str, icon: opt(str), entity: ent('climate'), active: opt(ent()), activeState: opt(str) })),
+        }),
+      ),
+    ),
     gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num, place: opt(choice('card', 'quick')) })),
     cinema: opt(
       obj({

@@ -15,6 +15,28 @@ home:
   climate:
     entity: climate.office
     name: Office heating
+  rooms:
+    - name: Living room
+      icon: weekend
+      temperature: sensor.living_room_temperature
+      target: sensor.stove_setpoint
+      windows:
+        - binary_sensor.living_room_window
+      devices:
+        - name: Stove
+          icon: fireplace
+          entity: climate.stove
+        - name: Radiator
+          entity: climate.living_room_radiator
+          active: binary_sensor.boiler_running
+    - name: Office
+      icon: desk
+      temperature: sensor.office_temperature
+      humidity: sensor.office_humidity
+      devices:
+        - name: Air con
+          icon: mode_fan
+          entity: climate.office
   gate:
     entity: cover.garage_door
     name: Garage door

@@ -3,6 +3,7 @@ import { GateWidget } from '../widgets/GateWidget'
 import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
 import { SummaryWidget } from '../widgets/SummaryWidget'
 import { HomeHeatingWidget } from '../widgets/HomeHeatingWidget'
+import { HomeRoomsWidget } from '../widgets/HomeRoomsWidget'
 import { ThermostatWidget } from '../widgets/ThermostatWidget'
 import { config } from '../config'
 import styles from './HomePage.module.css'
@@ -16,7 +17,13 @@ export function HomePage() {
       <AlertsWidget />
       <SummaryWidget />
       <div className={gateCard ? styles.main : `${styles.main} ${styles.single}`}>
-        {config.home.climate ? <ThermostatWidget /> : <HomeHeatingWidget wide={!gateCard} compact={gateCard} />}
+        {config.home.climate ? (
+          <ThermostatWidget />
+        ) : config.home.rooms?.length ? (
+          <HomeRoomsWidget wide={!gateCard} />
+        ) : (
+          <HomeHeatingWidget wide={!gateCard} compact={gateCard} />
+        )}
         {gateCard && <GateWidget />}
       </div>
       <div className={styles.quick}>

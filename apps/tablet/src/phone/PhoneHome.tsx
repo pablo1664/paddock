@@ -8,6 +8,7 @@ import { MiniPlayerWidget } from '../widgets/MiniPlayerWidget'
 import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
 import { SummaryWidget } from '../widgets/SummaryWidget'
 import { HomeHeatingWidget } from '../widgets/HomeHeatingWidget'
+import { HomeRoomsWidget } from '../widgets/HomeRoomsWidget'
 import { ThermostatWidget } from '../widgets/ThermostatWidget'
 import { config } from '../config'
 import { WeatherWidget } from '../widgets/WeatherWidget'
@@ -30,6 +31,8 @@ export function PhoneHome() {
         <div className={styles.thermostat}>
           <ThermostatWidget />
         </div>
+      ) : config.home.rooms?.length ? (
+        <HomeRoomsWidget wide />
       ) : (
         <HomeHeatingWidget wide compact />
       )}

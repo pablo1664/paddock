@@ -27,6 +27,7 @@
 | `home.climate.entity` | optional block | `climate` entity of the thermostat tile. |
 | `home.climate.name` | | Title of the tile. |
 | `home.climate.temperatureSensor` | optional | Sensor to use when the thermostat does not report the room temperature. |
+| `home.rooms[]` | optional | One read-only tile per room on the Home page, in place of the thermostat when `home.climate` is not set, and instead of the zones marked `home`: its temperature, what heats or cools it, the temperature aimed for. A press opens the Heating page. `name`, `icon`, `temperature` (sensor), `devices` (list of `{ name, entity }` with a `climate` entity; devices with the same name are shown once); optional: `humidity`, `target` (sensor of the temperature aimed for, shown while something heats or cools), `windows` (list of `binary_sensor`: "Window open"), and per device `icon`, `active` and `activeState` (entity, and its state, `on` by default, that tell the device is at work when the thermostat does not say so). At most 4 rooms next to the gate card, 6 without it. |
 | `home.gate.entity` | optional block | `cover` entity of the gate or garage door. |
 | `home.gate.name` | | Title of the tile. |
 | `home.gate.alertAfterMinutes` | | An alert appears when it stays open longer than this. |

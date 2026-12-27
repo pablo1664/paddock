@@ -27,6 +27,7 @@
 | `home.climate.entity` | bloc facultatif | Entité `climate` de la tuile du thermostat. |
 | `home.climate.name` | | Titre de la tuile. |
 | `home.climate.temperatureSensor` | facultatif | Capteur à utiliser quand le thermostat ne donne pas la température de la pièce. |
+| `home.rooms[]` | facultatif | Une tuile en lecture seule par pièce sur l'accueil, à la place du thermostat quand `home.climate` n'est pas réglé, et au lieu des zones marquées `home` : sa température, ce qui la chauffe ou la refroidit, la température visée. Un appui ouvre la page Chauffage. `name`, `icon`, `temperature` (capteur), `devices` (liste de `{ name, entity }` avec une entité `climate` ; les appareils de même nom n'apparaissent qu'une fois) ; facultatifs : `humidity`, `target` (capteur de la température visée, affichée tant que quelque chose chauffe ou refroidit), `windows` (liste de `binary_sensor` : « Fenêtre ouverte »), et par appareil `icon`, `active` et `activeState` (entité, et son état, `on` par défaut, qui disent que l'appareil fonctionne quand le thermostat ne le dit pas). 4 pièces au plus à côté de la carte de la porte, 6 sans elle. |
 | `home.gate.entity` | bloc facultatif | Entité `cover` du portail ou de la porte de garage. |
 | `home.gate.name` | | Titre de la tuile. |
 | `home.gate.alertAfterMinutes` | | Une alerte apparaît s'il reste ouvert plus longtemps. |

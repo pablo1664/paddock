@@ -1,0 +1,174 @@
+.tile {
+  border-radius: var(--pd-radius-tile);
+  background: var(--pd-surface);
+  color: inherit;
+  text-align: left;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  transition: background 0.4s, box-shadow 0.4s, transform 0.15s;
+  /* host of the flames background */
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.tile:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Heated: the same warm background and outline as on the Heating page. */
+.warm {
+  background: var(--pd-heat);
+  box-shadow: inset 0 0 0 2px var(--pd-heat-line);
+}
+
+.cool {
+  background: var(--pd-pool);
+  box-shadow: inset 0 0 0 2px var(--pd-blue);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.iconCircle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-2);
+  display: grid;
+  place-items: center;
+}
+
+.warm .iconCircle {
+  background: var(--pd-heat-line);
+  color: var(--pd-text);
+}
+
+.cool .iconCircle {
+  color: var(--pd-blue-text);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pd-blue-text);
+}
+
+.readout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.current {
+  font-size: 64px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.degree {
+  font-size: 30px;
+  font-weight: 300;
+  color: var(--pd-text-2);
+}
+
+.humidity {
+  align-self: flex-end;
+  margin-left: 10px;
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-3);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-height: 24px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.idle {
+  color: var(--pd-text-3);
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* the name stays readable over the flames: only its icon takes the colour of the fire */
+.heating {
+  color: var(--pd-text);
+}
+
+.heating > :first-child {
+  color: var(--pd-coral-text);
+}
+
+.cooling {
+  color: var(--pd-blue-text);
+}
+
+.neutral {
+  color: var(--pd-text-2);
+}
+
+.target {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--pd-text);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .tile {
+  padding: 12px 16px;
+  gap: 4px;
+}
+
+:global([data-pd-layout='phone']) .iconCircle {
+  width: 36px;
+  height: 36px;
+}
+
+:global([data-pd-layout='phone']) .current {
+  font-size: 46px;
+}
+
+:global([data-pd-layout='phone']) .foot {
+  font-size: 14px;
+}

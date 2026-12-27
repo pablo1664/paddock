@@ -20,6 +20,22 @@ export const config: PaddockConfig = {
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },
+    // Used when there is no `climate` above: one read-only tile per room, everything is set on the Heating page
+    rooms: [
+      {
+        name: 'Living room',
+        icon: 'weekend',
+        temperature: 'sensor.living_room_temperature',
+        target: 'sensor.stove_setpoint',
+        windows: ['binary_sensor.living_room_window'],
+        devices: [
+          { name: 'Stove', icon: 'fireplace', entity: 'climate.stove' },
+          // This radiator never says it heats: a sensor does
+          { name: 'Radiator', entity: 'climate.living_room_radiator', active: 'binary_sensor.boiler_running' },
+        ],
+      },
+      { name: 'Office', icon: 'desk', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity', devices: [{ name: 'Air con', icon: 'mode_fan', entity: 'climate.office' }] },
+    ],
     gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10, place: 'card' },
     cinema: {
       toggle: 'input_boolean.cinema_mode',

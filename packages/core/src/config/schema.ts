@@ -375,6 +375,35 @@ export interface HeatingZoneConfig {
   home?: boolean
 }
 
+/** A heater, an air conditioner or a radiator of a room of the Home page. */
+export interface RoomDeviceConfig {
+  /** Shown while it is at work, e.g. "Stove". Radiators that share a name are shown once. */
+  name: string
+  /** Material Symbols name, e.g. 'fireplace', 'mode_fan'. Default: a flame, or a snowflake when cooling. */
+  icon?: string
+  /** climate entity */
+  entity: string
+  /** Entity that tells it is at work, for a thermostat that does not say so itself (no `hvac_action`, or always `off`). */
+  active?: string
+  /** State of `active` that means "at work". Default: 'on'. */
+  activeState?: string
+}
+
+/** A room of the Home page: its temperature and what heats or cools it, nothing to set. A press opens the Heating page. */
+export interface HomeRoomConfig {
+  name: string
+  /** Material Symbols name, e.g. 'weekend', 'bed', 'desk'. */
+  icon: string
+  /** Sensor of the room's real temperature. */
+  temperature: string
+  humidity?: string
+  /** Temperature aimed for, shown while something heats or cools (e.g. the setpoint your automations compute). */
+  target?: string
+  /** Window and door sensors: "Window open" when one is open. */
+  windows?: string[]
+  devices: RoomDeviceConfig[]
+}
+
 /** A button of the Heating page. */
 export interface HeatingActionConfig {
   /**
@@ -422,6 +451,11 @@ export interface PaddockConfig {
   home: {
     summary?: string
     climate?: ClimateConfig
+    /**
+     * Rooms shown read-only on the Home page, in place of the thermostat when `climate` is not set
+     * and instead of the zones marked `home`: up to 4 next to the gate card, 6 without it.
+     */
+    rooms?: HomeRoomConfig[]
     gate?: GateConfig
     cinema?: CinemaConfig
     alerts: AlertsConfig
