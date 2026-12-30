@@ -71,7 +71,7 @@
 |---|---|---|
 | `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`) ; facultatif : `avatar`, `initials` (par défaut : l'initiale du prénom) ou `photo` (la photo de la personne dans Home Assistant si elle existe, sinon l'initiale). |
 | `calendars[]` | obligatoire, peut être vide | `entity` (`calendar`), `name` ; facultatifs : `source` (par exemple « iCloud »), `people` (initiales affichées sur chaque événement) et `remindFrom` (heure, de 0 à 23 : à partir de là, un événement du lendemain sur toute la journée devient une alerte sur l'accueil, par exemple les poubelles). |
-| `sidebar.weather` | facultatif | Entité `weather`. |
+| `sidebar.weather` | facultatif | Entité `weather`. Sa prévision journalière donne le minimum, le maximum et la pluie attendue du jour. |
 | `sidebar.sun` | facultatif | En général `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | facultatif | Capteurs qui remplacent les valeurs de l'entité météo. |
 | `sidebar.indoor[]` | obligatoire, peut être vide | Jusqu'à deux pièces : `label`, `icon`, `tone` (`accent` ou `blue`), `temperature`, `humidity` facultatif. |

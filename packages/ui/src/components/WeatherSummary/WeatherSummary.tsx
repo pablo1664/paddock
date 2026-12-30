@@ -8,10 +8,12 @@ export interface WeatherSummaryProps {
   temperature: string
   condition: string
   detail: string
+  /** Second line: lowest and highest of the day, expected rain */
+  today?: { range: string; rain: string; wet: boolean }
   onPress?: () => void
 }
 
-export function WeatherSummary({ title, link, icon, temperature, condition, detail, onPress }: WeatherSummaryProps) {
+export function WeatherSummary({ title, link, icon, temperature, condition, detail, today, onPress }: WeatherSummaryProps) {
   return (
     <button className={styles.card} onClick={onPress}>
       <div className={styles.head}>
@@ -29,6 +31,17 @@ export function WeatherSummary({ title, link, icon, temperature, condition, deta
           <span className={styles.detail}>{detail}</span>
         </div>
       </div>
+      {today && (
+        <div className={styles.today}>
+          <span>{today.range}</span>
+          {today.rain && (
+            <span className={today.wet ? `${styles.rain} ${styles.wet}` : styles.rain}>
+              <Icon name="water_drop" size={14} filled={today.wet} />
+              {today.rain}
+            </span>
+          )}
+        </div>
+      )}
     </button>
   )
 }

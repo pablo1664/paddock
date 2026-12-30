@@ -33,6 +33,7 @@ export const fr = {
   'sidebar.indoor': 'Intérieur',
   'sidebar.history': 'Historique',
   'sidebar.pool': 'Piscine',
+  'sidebar.minMax': 'Min {min}° · Max {max}°',
   'sidebar.humidity': '{n} % hum.',
   'sidebar.agenda': 'Agenda',
   'theme.toggle': 'Clair / sombre',

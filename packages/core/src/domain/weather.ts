@@ -53,6 +53,11 @@ export interface Forecast {
   precipitation_probability?: number
 }
 
+/** The daily forecast dated today: the first of the list may still be yesterday's just after midnight. */
+export function todayForecast(days: Forecast[], now: Date): Forecast | undefined {
+  return days.find((f) => new Date(f.datetime).toDateString() === now.toDateString())
+}
+
 export type ForecastTone = 'rain' | 'sun' | 'neutral'
 
 export function forecastTone(icon: string): ForecastTone {

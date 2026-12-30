@@ -71,7 +71,7 @@
 |---|---|---|
 | `people[]` | required, may be empty | `name`, `entity` (`person`); optional `avatar`: `initials` (the default: the first letter of the name) or `photo` (the person's Home Assistant picture, when there is one; the letter otherwise). |
 | `calendars[]` | required, may be empty | `entity` (`calendar`), `name`; optional `source` (e.g. "iCloud"), `people` (initials shown on every event) and `remindFrom` (hour, 0 to 23: from then on, an all-day event of the next day is an alert on the Home page, e.g. the bins). |
-| `sidebar.weather` | optional | `weather` entity. |
+| `sidebar.weather` | optional | `weather` entity. Its daily forecast gives today's lowest, highest and expected rain. |
 | `sidebar.sun` | optional | Usually `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | optional | Sensors that replace the weather entity's values. |
 | `sidebar.indoor[]` | required, may be empty | Up to two rooms: `label`, `icon`, `tone` (`accent` or `blue`), `temperature`, optional `humidity`. |

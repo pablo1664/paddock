@@ -68,3 +68,25 @@
   font-weight: 600;
   color: var(--pd-text-2);
 }
+
+.today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+  white-space: nowrap;
+}
+
+.rain {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wet {
+  color: var(--pd-blue-text);
+}

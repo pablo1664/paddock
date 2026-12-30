@@ -49,7 +49,7 @@ const short = (n: number) => {
   return decimal(v, Number.isInteger(v) ? 0 : 1)
 }
 
-function rainLabel(f: Forecast) {
+export function rainLabel(f: Forecast) {
   const r = rainOf(f)
   return { rain: r.probability != null ? `${r.probability} %` : r.mm != null ? `${short(r.mm)} mm` : '', wet: r.level >= 30 }
 }

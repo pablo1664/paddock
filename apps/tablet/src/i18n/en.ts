@@ -34,6 +34,7 @@ export const en: Record<MessageKey, string> = {
   'sidebar.indoor': 'Indoor',
   'sidebar.history': 'History',
   'sidebar.pool': 'Pool',
+  'sidebar.minMax': 'Min {min}° · Max {max}°',
   'sidebar.humidity': '{n} % hum.',
   'sidebar.agenda': 'Agenda',
   'theme.toggle': 'Light / dark',
