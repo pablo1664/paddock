@@ -65,6 +65,13 @@ describe('alerts about doors and windows', () => {
     expect(alerts(both, dry)).toEqual([{ kind: 'left-open', name: 'Front door', minutes: 20 }])
     expect(alerts({ open: [], silent: [] }, wet)).toEqual([{ kind: 'rain', minutes: 5, text: 'Pluie faible' }])
   })
+
+  it('a slot without a forecast is not rain, and does not hide the rain after it', () => {
+    const unknown = { '0 min': 'Temps sec', '45 min': 'Pas de valeur', '55 min': 'Pas de valeur' }
+    expect(alerts({ open: [], silent: [] }, unknown)).toEqual([])
+    expect(alerts(both, unknown)).toEqual([{ kind: 'left-open', name: 'Front door', minutes: 20 }])
+    expect(alerts({ open: [], silent: [] }, { '0 min': 'Pas de valeur', '5 min': 'Pluie forte' })).toEqual([{ kind: 'rain', minutes: 5, text: 'Pluie forte' }])
+  })
 })
 
 describe('alarm panel', () => {

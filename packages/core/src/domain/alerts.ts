@@ -86,10 +86,11 @@ export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAl
 
   const rain = config.nextRain ? entities[config.nextRain]?.attributes['1_hour_forecast'] : undefined
   if (rain) {
+    // Météo-France: "Temps sec" is dry, "Pas de valeur" is a slot it has no forecast for
     const wet = Object.entries(rain as Record<string, string>)
       .map(([k, v]) => [parseInt(k), v] as const)
       .sort((a, b) => a[0] - b[0])
-      .find(([, v]) => !/sec/i.test(v))
+      .find(([, v]) => !/sec|valeur/i.test(v))
     const exposed = (openings?.open ?? []).filter((o) => o.rain).map((o) => o.name)
     if (wet && exposed.length) urgent.push({ kind: 'rain-open', minutes: wet[0], names: exposed })
     else if (wet) rest.push({ kind: 'rain', minutes: wet[0], text: wet[1] })
