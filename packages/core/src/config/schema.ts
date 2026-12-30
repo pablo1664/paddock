@@ -456,6 +456,8 @@ export interface HomeStatusConfig {
   openings: OpeningConfig[]
   /** alarm_control_panel whose state is shown (nothing is armed or disarmed from here). */
   alarm?: string
+  /** true: when someone last rang or was seen at the doorbell (needs `cameras.doorbell`, and `person` on its camera). */
+  doorbell?: boolean
 }
 
 /** A button of the Heating page. */

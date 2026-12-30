@@ -37,13 +37,14 @@ export const config: PaddockConfig = {
       },
       { name: 'Office', icon: 'desk', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity', devices: [{ name: 'Air con', icon: 'mode_fan', entity: 'climate.office' }] },
     ],
-    // One read-only line: doors and windows, covers, alarm, electricity (`energy.power`)
+    // One read-only line: doors and windows, covers, alarm, last visit, electricity (`energy.power`, `energy.cost`)
     status: {
       openings: [
         { name: 'Front door', entity: 'binary_sensor.front_door', alertAfterMinutes: 15 },
         { name: 'Office window', entity: 'binary_sensor.office_window', rain: true },
       ],
       alarm: 'alarm_control_panel.home',
+      doorbell: true,
     },
     gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10, place: 'card' },
     cinema: {

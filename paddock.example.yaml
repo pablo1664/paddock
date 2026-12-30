@@ -47,6 +47,7 @@ home:
         entity: binary_sensor.office_window
         rain: true
     alarm: alarm_control_panel.home
+    doorbell: true
   gate:
     entity: cover.garage_door
     name: Garage door

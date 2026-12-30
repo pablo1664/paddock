@@ -7,12 +7,13 @@
 }
 
 .item {
-  flex: 1;
+  /* as wide as its words; the names of what is open take what is left */
+  flex: 1 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
+  gap: 10px;
+  padding: 0 14px;
   text-align: left;
   color: var(--pd-text);
   --ink: var(--pd-text-2);
@@ -23,7 +24,7 @@
 }
 
 .wide {
-  flex: 2.6;
+  flex: 1000 1 0;
 }
 
 .item:disabled {
