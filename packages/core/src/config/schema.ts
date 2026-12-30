@@ -229,6 +229,11 @@ export interface EnergyConfig {
   power?: string
   /** Cumulative gas sensor (kWh). Gas meters often report a day or two late: the last day known is shown, with its date. */
   gas?: string
+  /**
+   * Cost sensors of the electricity, one per period of the rate: today's total is shown. Home Assistant makes them
+   * for each meter of its Energy dashboard that has a price (`sensor.…_cost`). The standing charge is not in them.
+   */
+  cost?: string[]
   /** Rate of the day: today's and tomorrow's colour on the Energy page, alerts on the Home page. */
   rate?: RateConfig
 }

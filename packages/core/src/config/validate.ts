@@ -173,6 +173,7 @@ const SHAPE: Shape = {
       charge: opt(ent('sensor')),
       power: opt(ent('sensor')),
       gas: opt(ent('sensor')),
+      cost: opt(list(ent('sensor'))),
       rate: opt(
         obj({
           name: str,

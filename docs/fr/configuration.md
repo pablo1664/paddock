@@ -121,7 +121,8 @@
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
 `batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
-`autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée tirée du réseau, en W, kW ou VA : la carte Réseau l'affiche au lieu de la moyenne de la dernière demi-heure), `gas` (capteur de gaz en kWh cumulés : le compteur remonte souvent ses relevés avec un ou deux jours de retard, la carte Gaz montre donc le dernier jour connu, avec sa date).
+`autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée tirée du réseau, en W, kW ou VA : la carte Réseau l'affiche au lieu de la moyenne de la dernière demi-heure), `gas` (capteur de gaz en kWh cumulés : le compteur remonte souvent ses relevés avec un ou deux jours de retard, la carte Gaz montre donc le dernier jour connu, avec sa date),
+`cost` (liste des capteurs de coût de l'électricité, un par période du tarif : leur total depuis minuit s'affiche, hors abonnement. Home Assistant les crée, `sensor.…_cost`, pour chaque compteur de son tableau de bord Énergie qui a un prix).
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 

@@ -90,6 +90,8 @@ export const config: PaddockConfig = {
     charge: 'sensor.battery_charge_energy',
     // Live grid power from the meter (W, kW or VA)
     power: 'sensor.grid_power',
+    // What the electricity costs: one sensor per period of the rate
+    cost: ['sensor.grid_peak_cost', 'sensor.grid_off_peak_cost'],
     // Gas meter, cumulative kWh (it often reports a day or two late)
     gas: 'sensor.gas_energy',
     // A rate with coloured days: the colours are the states of the sensors, named as you like

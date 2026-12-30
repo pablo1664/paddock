@@ -121,7 +121,8 @@
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
 `batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
-`autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA: the grid card shows it instead of the last half hour's average), `gas` (cumulative gas sensor in kWh: gas meters often report a day or two late, so the gas card shows the last day known, with its date).
+`autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA: the grid card shows it instead of the last half hour's average), `gas` (cumulative gas sensor in kWh: gas meters often report a day or two late, so the gas card shows the last day known, with its date),
+`cost` (list of the cost sensors of the electricity, one per period of the rate: their total since midnight is shown, without the standing charge. Home Assistant makes them, `sensor.…_cost`, for each meter of its Energy dashboard that has a price).
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.
 

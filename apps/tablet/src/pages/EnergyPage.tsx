@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
 import { batteryLevel, chartPaths, livePower, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
-import { decimal, formatLongDate, formatTime, t } from '../i18n'
+import { decimal, formatLongDate, formatMoney, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
 import { refreshEnergy, useEnergy } from '../stores/energy.store'
 import { useEntity } from '../stores/hass.store'
@@ -20,12 +20,16 @@ export function EnergyPage() {
   const hasSolar = !!cfg.solar
   const hasRates = hasSolar || !!cfg.autonomy || !!cfg.selfConsumption
   const hasBattery = !!cfg.battery
-  const hasStats = hasSolar || !!cfg.grid
+  const hasCost = !!cfg.cost?.length
+  // the cost goes under the grid card, or under the gas when the solar card has that place
+  const costWithGrid = hasCost && !hasSolar
+  const hasStats = hasSolar || !!cfg.grid || costWithGrid
+  const hasGasColumn = !!cfg.gas || (hasCost && !costWithGrid)
   // the row shares its width between the blocks shown (two gauges count for two)
   // the rate of the day is twice as wide as a card; beside the gauges and the battery the row would be too
   // crowded, so it then gets a row of its own
   const rateBelow = !!cfg.rate && (hasRates || hasBattery)
-  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0) + (cfg.gas ? 1 : 0) + (cfg.rate && !rateBelow ? 2 : 0)
+  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0) + (hasGasColumn ? 1 : 0) + (cfg.rate && !rateBelow ? 2 : 0)
 
   const autonomySensor = numericState(useEntity(cfg.autonomy)) ?? 0
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
@@ -50,6 +54,11 @@ export function EnergyPage() {
   const power = livePower(numericState(powerEntity), powerEntity?.attributes.unit_of_measurement)
   const gridNow = useTween(power?.value ?? chart.gridNow, 200, 0.005, 0).value
   const gasKwh = useTween(gas?.kwh ?? 0, 200, 0.005, 0).value
+  const currency = useEntity(cfg.cost?.[0])?.attributes.unit_of_measurement
+  const cost = useTween(day?.cost ?? 0, 200, 0.005, 0).value
+  const costCard = (
+    <PowerStat title={t('energy.cost')} icon="payments" tone="accent" {...(day && day.cost !== null ? formatMoney(cost, currency) : { value: '—', unit: '' })} detail={t('energy.costNote')} />
+  )
   const capacity = cfg.batteryCapacityKwh
   const percent = capacity ? Math.max(0, Math.min(100, Math.round((batteryKwh / capacity) * 100))) : undefined
   const level = batteryLevel(batteryKwh, cfg)
@@ -76,18 +85,20 @@ export function EnergyPage() {
               {cfg.grid && (
                 <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit={power?.unit ?? 'kW'} detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
               )}
+              {costWithGrid && costCard}
             </div>
           )}
-          {cfg.gas && (
+          {hasGasColumn && (
             <div className={styles.stats}>
-              <PowerStat
+              {cfg.gas && <PowerStat
                 title={t('energy.gas')}
                 icon="local_fire_department"
                 tone="accent"
                 value={gas ? decimal(gasKwh) : '—'}
                 unit="kWh"
                 detail={gas ? t('energy.gasDay', { day: formatLongDate(new Date(gas.start)) }) : t('energy.gasNone')}
-              />
+              />}
+              {hasCost && !costWithGrid && costCard}
             </div>
           )}
         </div>

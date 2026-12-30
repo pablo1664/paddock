@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
+import { batteryLevel, chartPaths, energyDay, lastDay, livePower, type EnergyDay } from './energy'
 
 describe('energy', () => {
   it('draws the battery against its capacity when it has one', () => {
@@ -15,7 +15,7 @@ describe('energy', () => {
 
   it('gives the points of the chart one by one, up to the current half hour', () => {
     const slots = (values: Record<number, number>) => Array.from({ length: 48 }, (_, i) => values[i] ?? 0)
-    const day: EnergyDay = { solar: slots({ 24: 1 }), grid: slots({}), consumption: slots({ 24: 0.5, 25: 0.25 }), autonomy: null, selfConsumption: null }
+    const day: EnergyDay = { solar: slots({ 24: 1 }), grid: slots({}), consumption: slots({ 24: 0.5, 25: 0.25 }), autonomy: null, selfConsumption: null, cost: null }
     const chart = chartPaths(day, new Date(2026, 4, 16, 12, 40), 470, 200)
     // 12:40 is in the half hour that starts at 12:30: nothing is drawn after it
     expect(chart.points).toHaveLength(26)
@@ -25,6 +25,22 @@ describe('energy', () => {
     // the points are those of the lines
     expect(chart.production).toContain('L240.0 0.0')
     expect(chart.consumption.endsWith('L250.0 150.0')).toBe(true)
+  })
+})
+
+describe('cost of the day', () => {
+  const start = new Date(2026, 10, 25)
+  const at = (hour: number, change: number | null) => ({ start: start.getTime() + hour * 3600e3, change })
+  const cost = (stats: Parameters<typeof energyDay>[0], ids?: string[]) => energyDay(stats, { cost: ids }, start).cost
+
+  it('adds up the sensors of every period of the rate', () => {
+    expect(cost({ 'sensor.off_peak': [at(1, 0.25), at(2, 0.5)], 'sensor.peak': [at(8, 1.5), at(9, null)] }, ['sensor.off_peak', 'sensor.peak'])).toBe(2.25)
+  })
+
+  it('a day that cost nothing yet is 0, a day without data is unknown', () => {
+    expect(cost({ 'sensor.peak': [at(1, 0)] }, ['sensor.peak', 'sensor.missing'])).toBe(0)
+    expect(cost({}, ['sensor.peak'])).toBeNull()
+    expect(cost({ 'sensor.peak': [at(1, 1)] })).toBeNull()
   })
 })
 

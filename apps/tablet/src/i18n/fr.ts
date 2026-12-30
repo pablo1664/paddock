@@ -310,6 +310,8 @@ export const fr = {
   'energy.grid': 'Réseau',
   'energy.today': "{n} kWh aujourd'hui",
   'energy.gas': "Gaz",
+  'energy.cost': 'Coût du jour',
+  'energy.costNote': 'hors abonnement',
   'energy.gasDay': "{day}",
   'energy.gasNone': "pas encore de relevé",
   'energy.rate.today': "Aujourd'hui",

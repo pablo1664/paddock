@@ -311,6 +311,8 @@ export const en: Record<MessageKey, string> = {
   'energy.grid': 'Grid',
   'energy.today': '{n} kWh today',
   'energy.gas': "Gas",
+  'energy.cost': 'Cost today',
+  'energy.costNote': 'without the standing charge',
   'energy.gasDay': "{day}",
   'energy.gasNone': "no reading yet",
   'energy.rate.today': "Today",

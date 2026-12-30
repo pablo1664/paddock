@@ -25,6 +25,17 @@ export function decimal(value: number | null, digits = 1): string {
   return value.toFixed(digits).replace('.', locale === 'fr' ? ',' : '.')
 }
 
+/** 4 and "EUR" → "4,00" and "€", apart: the unit is drawn smaller. */
+export function formatMoney(value: number, currency: string | undefined): { value: string; unit: string } {
+  let unit = currency ?? ''
+  try {
+    unit = new Intl.NumberFormat(lang, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? unit
+  } catch {
+    /* not a currency code: shown as the sensor gives it */
+  }
+  return { value: decimal(value, 2), unit }
+}
+
 const lang = locale === 'fr' ? 'fr-FR' : 'en-GB'
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 

@@ -127,6 +127,9 @@ energy:
   discharge: sensor.battery_discharge_energy
   charge: sensor.battery_charge_energy
   power: sensor.grid_power
+  cost:
+    - sensor.grid_peak_cost
+    - sensor.grid_off_peak_cost
   gas: sensor.gas_energy
   rate:
     name: Day rate

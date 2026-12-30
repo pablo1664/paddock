@@ -15,6 +15,8 @@ export interface EnergyDay {
   autonomy: number | null
   /** Share of production used at home today (%) */
   selfConsumption: number | null
+  /** Spent on electricity today, in the currency of the sensors; null without `cost` or without data */
+  cost: number | null
 }
 
 /** A battery without capacity (a virtual one) still shows a level: against this many kWh, unless paddock.yaml says otherwise. */
@@ -47,6 +49,7 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
   const green = slots(cfg.green)
   const discharge = slots(cfg.discharge)
   const charge = slots(cfg.charge)
+  const spent = (cfg.cost ?? []).flatMap((id) => stats[id] ?? []).flatMap((p) => (p.change == null ? [] : [p.change]))
   const used = total(green) + total(discharge) + total(grid)
   return {
     solar,
@@ -54,6 +57,7 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
     consumption: grid.map((g, i) => g + green[i] + discharge[i]),
     autonomy: used > 0.05 ? ((total(green) + total(discharge)) / used) * 100 : null,
     selfConsumption: total(solar) > 0.05 ? Math.min(100, ((total(green) + total(charge)) / total(solar)) * 100) : null,
+    cost: spent.length ? total(spent) : null,
   }
 }
 
