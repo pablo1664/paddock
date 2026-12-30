@@ -100,3 +100,13 @@
 :global([data-pd-layout='phone']) .value {
   font-size: 16px;
 }
+
+/* half a phone wide: room for "Off-peak white → 06:00" */
+:global([data-pd-layout='phone']) .item:not(.wide) {
+  padding: 0 12px;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .label {
+  font-size: 13px;
+}

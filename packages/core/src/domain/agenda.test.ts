@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildAgenda, eventTiming, upcoming } from './agenda'
+import type { CalendarConfig } from '../config/schema'
+import { buildAgenda, eveReminders, eventTiming, upcoming, type RawEvent } from './agenda'
 
 const calendar = { entity: 'calendar.family', name: 'Family' }
 const people = [{ name: 'Alex', entity: 'person.alex' }, { name: 'Sam', entity: 'person.sam' }]
@@ -37,5 +38,35 @@ describe('agenda', () => {
 
   it('returns the next event and what is left today', () => {
     expect(upcoming(events, now)).toMatchObject({ next: { title: 'Dentist' }, leftToday: 2 })
+  })
+})
+
+describe('reminders the evening before', () => {
+  const bins = { entity: 'calendar.bins', name: 'Bins', remindFrom: 18 }
+  const event = (start: string, end: string, calendar: CalendarConfig = bins): RawEvent => ({ summary: 'Recycling', start, end, calendar })
+  const at = (time: string, ...events: RawEvent[]) => eveReminders(events, new Date(time)).map((r) => r.title)
+  const thursday = event('2026-12-31', '2027-01-01')
+
+  it('from the hour asked for until midnight', () => {
+    expect(at('2026-12-30T17:59', thursday)).toEqual([])
+    expect(at('2026-12-30T18:00', thursday)).toEqual(['Recycling'])
+    expect(at('2026-12-30T23:59', thursday)).toEqual(['Recycling'])
+    expect(at('2026-12-31T00:00', thursday)).toEqual([])
+  })
+
+  it('only for an all-day event that starts tomorrow', () => {
+    expect(at('2026-12-29T20:00', thursday)).toEqual([])
+    expect(at('2026-12-31T20:00', event('2027-01-01', '2027-01-02'))).toEqual(['Recycling'])
+    expect(at('2026-12-30T20:00', event('2026-12-31T08:00:00', '2026-12-31T09:00:00'))).toEqual([])
+    expect(at('2026-12-31T20:00', event('2026-12-30', '2027-01-03'))).toEqual([])
+  })
+
+  it('on the day the clocks change, tomorrow is still tomorrow', () => {
+    expect(at('2027-03-28T20:00', event('2027-03-29', '2027-03-30'))).toEqual(['Recycling'])
+    expect(at('2026-10-25T20:00', event('2026-10-26', '2026-10-27'))).toEqual(['Recycling'])
+  })
+
+  it('only for the calendars that ask for it', () => {
+    expect(at('2026-12-30T20:00', event('2026-12-31', '2027-01-01', { entity: 'calendar.family', name: 'Family' }))).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAlerts } from './alerts'
-import { rateAlerts, rateColour, rateDays } from './rate'
+import { rateAlerts, rateColour, rateDays, ratePeriod } from './rate'
 import type { RateConfig } from '../config/schema'
 import type { HassEntities, HassEntity } from '../ha/types'
 
@@ -57,5 +57,29 @@ describe('rate of the day', () => {
     const alerts = buildAlerts({ ...base, rate: rateAlerts({ today: null, tomorrow: rate.colours[2] }) })
     expect(alerts[0]).toEqual({ kind: 'rate', day: 'tomorrow', name: 'Red day', tone: 'red' })
     expect(alerts[1]).toEqual({ kind: 'offline', name: 'Lamp' })
+  })
+})
+
+describe('period of the rate', () => {
+  const now = Date.parse('2026-11-21T10:00:00Z')
+  const cfg: RateConfig = { ...rate, offPeak: 'binary_sensor.off_peak', offPeakChange: 'sensor.change' }
+  const period = (colour: string, offPeak: string, change = '2026-11-21T21:00:00+00:00') =>
+    ratePeriod(entities(entity('sensor.rate_today', colour), entity('binary_sensor.off_peak', offPeak), entity('sensor.change', change)), cfg, now)
+
+  it('gives the period, its end, and whether it is a costly one', () => {
+    expect(period('Red', 'off')).toEqual({ offPeak: false, colour: rate.colours[2], until: Date.parse('2026-11-21T21:00:00Z'), costly: true })
+    expect(period('Red', 'on')).toMatchObject({ offPeak: true, costly: false })
+    expect(period('White', 'off')).toMatchObject({ costly: false })
+  })
+
+  it('does not give an end that is past or unknown', () => {
+    expect(period('Red', 'off', '2026-11-21T09:00:00+00:00')?.until).toBeNull()
+    expect(period('Red', 'off', 'unknown')?.until).toBeNull()
+  })
+
+  it('keeps the period when the colour is unknown, and says nothing without the period', () => {
+    expect(period('unknown', 'off')).toMatchObject({ colour: null, costly: false })
+    expect(period('Red', 'unavailable')).toBeNull()
+    expect(ratePeriod({}, rate, now)).toBeNull()
   })
 })

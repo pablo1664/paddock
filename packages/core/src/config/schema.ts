@@ -45,6 +45,8 @@ export interface CalendarConfig {
   source?: string
   /** Initials of the people concerned by every event of this calendar ('' = none). */
   people?: string
+  /** Hour (0 to 23) from which an all-day event of the next day is an alert on the Home page (bins to take out…). */
+  remindFrom?: number
 }
 
 export interface IndoorSensorConfig {
@@ -100,12 +102,35 @@ export interface CinemaConfig {
 export interface AlertsConfig {
   batteries: string[]
   batteryLow: number
-  /** Météo-France vigilance sensor (Jaune / Orange / Rouge). */
+  /** Météo-France vigilance sensor (yellow / orange / red, or Jaune / Orange / Rouge). */
   vigilance?: string
   /** Météo-France next rain sensor (1_hour_forecast attribute). */
   nextRain?: string
   /** Person sensors; defaults to the cameras' person sensors */
   people?: { name: string; sensor: string }[]
+  /** Equipment to keep an eye on (boiler, stove, internet…): shown only when something is wrong. */
+  watch?: WatchConfig[]
+}
+
+/** An alert on any entity. Without a condition: when it is on. With several: when one of them is met. */
+export interface WatchConfig {
+  /** Title of the alert, e.g. "Boiler pressure". */
+  name: string
+  entity: string
+  /** Material Symbols name. Default: a wrench. */
+  icon?: string
+  /** What is wrong, in a few words. Default: the value or the state. */
+  detail?: string
+  /** Alert when the state is this one. Write 'on' and 'off' between quotes. */
+  state?: string
+  /** Alert when the state is anything else than this normal one. */
+  notState?: string
+  /** Alert when the number is under this. */
+  below?: number
+  /** Alert when the number is over this. */
+  above?: number
+  /** Only once the state has lasted this long (not for `below` and `above`). */
+  afterMinutes?: number
 }
 
 export interface TvConfig {
@@ -173,6 +198,10 @@ export interface RateConfig {
   /** Same for tomorrow, often published during the day: unknown until then. */
   tomorrow?: string
   colours: RateColourConfig[]
+  /** binary_sensor that is on during off-peak hours: the period is shown with the electricity of `home.status`. */
+  offPeak?: string
+  /** Sensor giving the time of the next change of period. */
+  offPeakChange?: string
 }
 
 export interface EnergyConfig {

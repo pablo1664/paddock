@@ -39,6 +39,7 @@
 | `home.alerts.batteryLow` | required | Level (%) under which a battery is reported. |
 | `home.alerts.vigilance`, `nextRain` | optional | Météo-France sensors. |
 | `home.alerts.people` | optional | List of `{ name, sensor }` person sensors for the "person detected" alert. Defaults to the cameras' person sensors. |
+| `home.alerts.watch[]` | optional | Equipment shown only when something is wrong: `name`, `entity`, and a condition: `state` (alert on this state), `notState` (on any other), `below`, `above` (a number). Without one: when the entity is `on`; with several, one is enough. Optional: `icon`, `detail` (else the value or the state), `afterMinutes` (only once the state has lasted this long). Write `'on'` and `'off'` between quotes. An entity that does not answer is no alert. |
 
 ### home.cinema — cinema mode (optional block)
 
@@ -69,7 +70,7 @@
 | Setting | | |
 |---|---|---|
 | `people[]` | required, may be empty | `name`, `entity` (`person`); optional `avatar`: `initials` (the default: the first letter of the name) or `photo` (the person's Home Assistant picture, when there is one; the letter otherwise). |
-| `calendars[]` | required, may be empty | `entity` (`calendar`), `name`; optional `source` (e.g. "iCloud") and `people` (initials shown on every event). |
+| `calendars[]` | required, may be empty | `entity` (`calendar`), `name`; optional `source` (e.g. "iCloud"), `people` (initials shown on every event) and `remindFrom` (hour, 0 to 23: from then on, an all-day event of the next day is an alert on the Home page, e.g. the bins). |
 | `sidebar.weather` | optional | `weather` entity. |
 | `sidebar.sun` | optional | Usually `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | optional | Sensors that replace the weather entity's values. |
@@ -135,6 +136,8 @@ with today's and tomorrow's colour and the days left, and alerts on the Home pag
 | `energy.rate.today` | required | Sensor whose state is today's colour. |
 | `energy.rate.tomorrow` | optional | Same for tomorrow (unknown until it is published). |
 | `energy.rate.colours[]` | required | One entry per colour: `state` (the sensor's state, e.g. `Red`), `name` (shown name), `tone` (`blue`, `white`, `red`, `green` or `yellow`); optional: `alert` (`day`: an alert on such a day, `eve`: the day before, `both`), `left` (sensor of the days of this colour left). |
+| `energy.rate.offPeak` | optional | `binary_sensor` that is `on` during off-peak hours: the period is shown with the electricity of `home.status`. |
+| `energy.rate.offPeakChange` | optional | Sensor giving the time of the next change of period, shown beside it. |
 
 With the RTE Tempo integration, the states are `Bleu`, `Blanc` and `Rouge`.
 

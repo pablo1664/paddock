@@ -37,3 +37,22 @@ export function rateAlerts(days: Pick<RateDays, 'today' | 'tomorrow'>): { day: '
   if (days.tomorrow && (days.tomorrow.alert === 'eve' || days.tomorrow.alert === 'both')) out.push({ day: 'tomorrow', colour: days.tomorrow })
   return out
 }
+
+export interface RatePeriod {
+  offPeak: boolean
+  colour: RateColourConfig | null
+  /** When it ends (ms); null when it is not known. */
+  until: number | null
+  /** Peak hours of a colour that asks for an alert on its day. */
+  costly: boolean
+}
+
+/** The period under way (`offPeak`); null when nothing tells it. */
+export function ratePeriod(entities: HassEntities, cfg: RateConfig, now: number): RatePeriod | null {
+  const state = cfg.offPeak ? entities[cfg.offPeak]?.state : undefined
+  if (state !== 'on' && state !== 'off') return null
+  const offPeak = state === 'on'
+  const colour = rateDays(entities, cfg).today
+  const change = cfg.offPeakChange ? Date.parse(entities[cfg.offPeakChange]?.state ?? '') : NaN
+  return { offPeak, colour, until: change > now ? change : null, costly: !offPeak && (colour?.alert === 'day' || colour?.alert === 'both') }
+}

@@ -95,3 +95,19 @@ export function upcoming(events: AgendaEvent[], now: Date) {
     leftToday: events.filter((e) => e.day <= 0 && e.end.getTime() > now.getTime()).length,
   }
 }
+
+export interface EveReminder {
+  title: string
+  /** Name of its calendar */
+  calendar: string
+}
+
+/** All-day events that start tomorrow, from the hour their calendar asks for (`remindFrom`). */
+export function eveReminders(raw: RawEvent[], now: Date): EveReminder[] {
+  // by date, not by adding 24 h: a day lasts 23 or 25 h when the clocks change
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const tomorrow = [next.getFullYear(), next.getMonth() + 1, next.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+  return raw
+    .filter((e) => e.calendar.remindFrom !== undefined && now.getHours() >= e.calendar.remindFrom && e.start === tomorrow)
+    .map((e) => ({ title: (e.summary || '').trim() || e.calendar.name, calendar: e.calendar.name }))
+}

@@ -1,9 +1,11 @@
 import { StatusLine, type StatusItem } from '@paddock/ui'
-import { alarmPanelState, isOpen, livePower, numericState, type AlarmPanelState, type Cover, type HassEntity, type Openings } from '@paddock/core'
+import { alarmPanelState, isOpen, livePower, numericState, ratePeriod, type AlarmPanelState, type Cover, type HassEntity, type Openings, type RatePeriod } from '@paddock/core'
 import { config } from '../config'
-import { decimal, t } from '../i18n'
+import { useShallow } from 'zustand/react/shallow'
+import { decimal, formatTime, t } from '../i18n'
+import { useMinute } from '../stores/clock.store'
 import { useCoverList } from '../stores/covers.store'
-import { useEntity } from '../stores/hass.store'
+import { useEntity, useHass } from '../stores/hass.store'
 import { useAllOpenings } from '../stores/status.store'
 import { useUi } from '../stores/ui.store'
 
@@ -38,9 +40,19 @@ function coversItem(covers: Cover[]): StatusItem {
   return { id: 'covers', icon: 'blinds', label: t('tab.covers'), value, tone: !open && offline ? 'notice' : 'neutral', onPress: () => useUi.getState().go('covers') }
 }
 
-function powerItem(entity: HassEntity | undefined): StatusItem {
+const RATE = config.energy?.rate
+const RATE_IDS = [RATE?.today, RATE?.offPeak, RATE?.offPeakChange].filter((id): id is string => !!id)
+
+/** "Peak red → 22:00"; the plain label when the period is not known. */
+function powerLabel(period: RatePeriod | null): string {
+  if (!period) return t('status.power')
+  const name = [t(period.offPeak ? 'status.offPeak' : 'status.peak'), period.colour?.name.toLowerCase()].filter(Boolean).join(' ')
+  return period.until ? t('status.periodUntil', { name, time: formatTime(new Date(period.until)) }) : name
+}
+
+function powerItem(entity: HassEntity | undefined, period: RatePeriod | null): StatusItem {
   const power = livePower(numericState(entity), entity?.attributes.unit_of_measurement)
-  return { id: 'power', icon: 'bolt', label: t('status.power'), value: power ? `${decimal(power.value)} ${power.unit}` : '—', tone: 'neutral', onPress: () => useUi.getState().go('energy') }
+  return { id: 'power', icon: 'bolt', label: powerLabel(period), value: power ? `${decimal(power.value)} ${power.unit}` : '—', tone: period?.costly ? 'notice' : 'neutral', onPress: () => useUi.getState().go('energy') }
 }
 
 /** `home.status`: is everything closed, and is anything unusual. Nothing to set here. */
@@ -50,6 +62,8 @@ export function StatusWidget() {
   const covers = useCoverList()
   const alarm = useEntity(cfg?.alarm)
   const power = useEntity(config.energy?.power)
+  const rate = useHass(useShallow((s) => RATE_IDS.map((id) => s.entities[id])))
+  const now = useMinute() * 60000
   if (!cfg) return null
 
   const items: StatusItem[] = []
@@ -59,6 +73,9 @@ export function StatusWidget() {
     const state = alarmPanelState(alarm)
     items.push({ id: 'alarm', icon: state === 'disarmed' ? 'shield' : 'shield_lock', label: t('status.alarm'), value: t(`status.alarm.${state}`), tone: ALARM_TONES[state] })
   }
-  if (config.energy?.power) items.push(powerItem(power))
+  if (config.energy?.power) {
+    const entities = Object.fromEntries(RATE_IDS.map((id, i) => [id, rate[i]]).filter(([, e]) => e))
+    items.push(powerItem(power, RATE ? ratePeriod(entities, RATE, now) : null))
+  }
   return <StatusLine items={items} />
 }

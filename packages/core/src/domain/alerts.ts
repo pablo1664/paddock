@@ -1,13 +1,15 @@
 import type { AlertsConfig } from '../config/schema'
 import type { RateColourConfig } from '../config/schema'
 import { numericState, type HassEntities } from '../ha/types'
+import type { EveReminder } from './agenda'
 import type { Openings } from './status'
+import type { WatchAlert } from './watch'
 
 export type Alert =
   | { kind: 'gate-open'; minutes: number }
   | { kind: 'offline'; name: string }
   | { kind: 'battery'; name: string; percent: number }
-  | { kind: 'vigilance'; level: string; risks: string[] }
+  | { kind: 'vigilance'; level: WarningLevel; risks: string[] }
   | { kind: 'rain'; minutes: number; text: string }
   /** Rain is coming and these are open: replaces the plain rain alert. */
   | { kind: 'rain-open'; minutes: number; names: string[] }
@@ -17,6 +19,20 @@ export type Alert =
   | { kind: 'doorbell' }
   /** A colour of the rate of the day that asked for an alert (`energy.rate`). */
   | { kind: 'rate'; day: 'today' | 'tomorrow'; name: string; tone: RateColourConfig['tone'] }
+  /** Equipment that needs a hand (`home.alerts.watch`). */
+  | WatchAlert
+  /** An event of tomorrow to get ready for (`calendars[].remindFrom`). */
+  | ({ kind: 'reminder' } & EveReminder)
+
+export type WarningLevel = 'yellow' | 'orange' | 'red'
+
+/** Météo-France has reported its levels in French, then in English; its risks may still be in the other language. */
+const WARNING: Record<string, WarningLevel> = { yellow: 'yellow', jaune: 'yellow', orange: 'orange', red: 'red', rouge: 'red' }
+
+/** Level of a warning or of one of its risks; null when there is nothing to say. */
+export function warningLevel(value: unknown): WarningLevel | null {
+  return (typeof value === 'string' && WARNING[value.trim().toLowerCase()]) || null
+}
 
 export interface AlertInputs {
   entities: HassEntities
@@ -31,24 +47,32 @@ export interface AlertInputs {
   rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
   /** Doors and windows of `home.status` (see `readOpenings`) */
   openings?: Openings
+  /** See `watchAlerts` */
+  watch?: WatchAlert[]
+  /** See `eveReminders` */
+  reminders?: EveReminder[]
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate, openings }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate, openings, watch, reminders }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
   for (const cam of config.people ?? []) if (entities[cam.sensor]?.state === 'on') urgent.push({ kind: 'person', camera: cam.name })
 
   const vig = config.vigilance ? entities[config.vigilance] : undefined
-  if (vig && ['Jaune', 'Orange', 'Rouge'].includes(vig.state)) {
+  const level = warningLevel(vig?.state)
+  if (vig && level) {
     const risks = Object.entries(vig.attributes)
-      .filter(([k, v]) => v === vig.state && !['attribution', 'friendly_name', 'icon'].includes(k))
+      .filter(([k, v]) => warningLevel(v) === level && !['attribution', 'friendly_name', 'icon'].includes(k))
       .map(([k]) => k.replace(/-/g, ' ').toLowerCase())
-    urgent.push({ kind: 'vigilance', level: vig.state.toLowerCase(), risks })
+    urgent.push({ kind: 'vigilance', level, risks })
   }
 
   for (const r of rate ?? []) urgent.push({ kind: 'rate', day: r.day, name: r.colour.name, tone: r.colour.tone })
+
+  urgent.push(...(watch ?? []))
+  for (const r of reminders ?? []) rest.push({ kind: 'reminder', ...r })
 
   for (const name of offline) rest.push({ kind: 'offline', name })
 

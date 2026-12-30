@@ -39,6 +39,7 @@
 | `home.alerts.batteryLow` | obligatoire | Niveau (%) sous lequel une batterie est signalée. |
 | `home.alerts.vigilance`, `nextRain` | facultatif | Capteurs Météo-France. |
 | `home.alerts.people` | facultatif | Liste de capteurs de personne `{ name, sensor }` pour l'alerte « personne détectée ». Par défaut, ceux des caméras. |
+| `home.alerts.watch[]` | facultatif | Équipements affichés seulement en cas de problème : `name`, `entity` et une condition : `state` (alerte dans cet état), `notState` (dans tout autre état), `below`, `above` (un nombre). Sans condition : quand l'entité est à `on` ; avec plusieurs, une seule suffit. Facultatifs : `icon`, `detail` (sinon la valeur ou l'état), `afterMinutes` (seulement quand l'état dure depuis ce temps). Écrivez `'on'` et `'off'` entre guillemets. Une entité qui ne répond pas ne déclenche rien. |
 
 ### home.cinema — le mode cinéma (bloc facultatif)
 
@@ -69,7 +70,7 @@
 | Réglage | | |
 |---|---|---|
 | `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`) ; facultatif : `avatar`, `initials` (par défaut : l'initiale du prénom) ou `photo` (la photo de la personne dans Home Assistant si elle existe, sinon l'initiale). |
-| `calendars[]` | obligatoire, peut être vide | `entity` (`calendar`), `name` ; facultatifs : `source` (par exemple « iCloud ») et `people` (initiales affichées sur chaque événement). |
+| `calendars[]` | obligatoire, peut être vide | `entity` (`calendar`), `name` ; facultatifs : `source` (par exemple « iCloud »), `people` (initiales affichées sur chaque événement) et `remindFrom` (heure, de 0 à 23 : à partir de là, un événement du lendemain sur toute la journée devient une alerte sur l'accueil, par exemple les poubelles). |
 | `sidebar.weather` | facultatif | Entité `weather`. |
 | `sidebar.sun` | facultatif | En général `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | facultatif | Capteurs qui remplacent les valeurs de l'entité météo. |
@@ -135,6 +136,8 @@ avec la couleur du jour et du lendemain et les jours restants, et des alertes su
 | `energy.rate.today` | obligatoire | Capteur dont l'état est la couleur du jour. |
 | `energy.rate.tomorrow` | facultatif | Même chose pour le lendemain (inconnu jusqu'à sa publication). |
 | `energy.rate.colours[]` | obligatoire | Une entrée par couleur : `state` (l'état du capteur, par exemple `Rouge`), `name` (nom affiché), `tone` (`blue`, `white`, `red`, `green` ou `yellow`) ; facultatifs : `alert` (`day` : une alerte ce jour-là, `eve` : la veille, `both` : les deux), `left` (capteur des jours restants de cette couleur). |
+| `energy.rate.offPeak` | facultatif | `binary_sensor` à `on` pendant les heures creuses : la période s'affiche avec l'électricité de `home.status`. |
+| `energy.rate.offPeakChange` | facultatif | Capteur donnant l'heure du prochain changement de période, affichée à côté. |
 
 Avec l'intégration RTE Tempo, les états sont `Bleu`, `Blanc` et `Rouge`.
 

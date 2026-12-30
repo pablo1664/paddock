@@ -71,6 +71,19 @@ home:
     batteries:
       - sensor.door_sensor_battery
     batteryLow: 10
+    watch:
+      - name: Boiler pressure
+        icon: water_drop
+        entity: sensor.boiler_pressure
+        below: 1
+      - name: Boiler
+        detail: fault
+        entity: binary_sensor.boiler_fault
+      - name: Internet is down
+        icon: wifi_off
+        entity: binary_sensor.internet
+        state: "off"
+        afterMinutes: 5
 covers:
   - id: living
     entity: cover.living_room
@@ -133,6 +146,8 @@ energy:
         tone: red
         alert: both
         left: sensor.rate_red_days_left
+    offPeak: binary_sensor.rate_off_peak
+    offPeakChange: sensor.rate_next_change
 outdoor:
   pool: sensor.pool_temperature
   poolDevice:
@@ -337,6 +352,9 @@ people:
 calendars:
   - entity: calendar.family
     name: Family
+  - entity: calendar.bins
+    name: Bins
+    remindFrom: 18
 sidebar:
   weather: weather.home
   sun: sun.sun

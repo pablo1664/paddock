@@ -56,6 +56,12 @@ export const config: PaddockConfig = {
     alerts: {
       batteries: ['sensor.door_sensor_battery'],
       batteryLow: 10,
+      // Shown only when something is wrong
+      watch: [
+        { name: 'Boiler pressure', icon: 'water_drop', entity: 'sensor.boiler_pressure', below: 1 },
+        { name: 'Boiler', detail: 'fault', entity: 'binary_sensor.boiler_fault' },
+        { name: 'Internet is down', icon: 'wifi_off', entity: 'binary_sensor.internet', state: 'off', afterMinutes: 5 },
+      ],
     },
   },
   covers: [
@@ -95,6 +101,8 @@ export const config: PaddockConfig = {
         { state: 'White', name: 'White day', tone: 'white', alert: 'eve', left: 'sensor.rate_white_days_left' },
         { state: 'Red', name: 'Red day', tone: 'red', alert: 'both', left: 'sensor.rate_red_days_left' },
       ],
+      offPeak: 'binary_sensor.rate_off_peak',
+      offPeakChange: 'sensor.rate_next_change',
     },
   },
   outdoor: {
@@ -211,7 +219,7 @@ export const config: PaddockConfig = {
     { name: 'Alex', entity: 'person.alex', avatar: 'photo' },
     { name: 'Sam', entity: 'person.sam' },
   ],
-  calendars: [{ entity: 'calendar.family', name: 'Family' }],
+  calendars: [{ entity: 'calendar.family', name: 'Family' }, { entity: 'calendar.bins', name: 'Bins', remindFrom: 18 }],
   sidebar: {
     weather: 'weather.home',
     sun: 'sun.sun',
