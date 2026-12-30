@@ -13,11 +13,13 @@
 }
 
 .divider {
+  flex: none;
   height: 1px;
   background: var(--pd-line-panel);
 }
 
 .footer {
+  flex: none;
   margin-top: auto;
   display: flex;
   flex-direction: column;
