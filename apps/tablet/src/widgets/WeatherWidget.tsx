@@ -1,7 +1,7 @@
 import { WeatherSummary, useTween } from '@paddock/ui'
-import { isNight, numericState, toWeatherNow, todayForecast, weatherIcon } from '@paddock/core'
+import { isNight, numericState, toTide, toWeatherNow, todayForecast, weatherIcon } from '@paddock/core'
 import { config } from '../config'
-import { decimal, t } from '../i18n'
+import { decimal, formatTime, t } from '../i18n'
 import type { MessageKey } from '../i18n/fr'
 import { useEntity } from '../stores/hass.store'
 import { useForecast } from '../stores/weather.store'
@@ -17,6 +17,7 @@ export function WeatherWidget() {
   const days = useForecast((s) => s.days)
   const minute = useMinute()
   const today = todayForecast(useForecast((s) => s.daily), new Date(minute * 60000))
+  const tide = toTide(useEntity(config.sidebar.tide), new Date(minute * 60000))
   const shown = useTween(temperature ?? 0, 500, 0.005)
 
   const conditionKey = `weather.${now.condition}` as MessageKey
@@ -29,6 +30,14 @@ export function WeatherWidget() {
       condition={now.condition && t(conditionKey) !== conditionKey ? t(conditionKey) : '—'}
       detail={humidity === null ? '' : t('sidebar.humidity', { n: Math.round(humidity) })}
       today={today && { range: t('sidebar.minMax', { min: Math.round(today.templow ?? today.temperature), max: Math.round(today.temperature) }), ...rainLabel(today) }}
+      tide={
+        tide
+          ? {
+              next: [t(`tide.${tide.kind}`, { time: formatTime(tide.at) }), tide.height === null ? '' : `${decimal(tide.height)} m`].filter(Boolean).join(' · '),
+              coefficient: tide.coefficient === null ? '' : t('tide.coefficient', { n: tide.coefficient }),
+            }
+          : undefined
+      }
       onPress={overlays.weather}
     />
   )

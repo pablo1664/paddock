@@ -261,6 +261,7 @@ const SHAPE: Shape = {
     sun: opt(ent('sun')),
     outdoorTemperature: opt(ent('sensor')),
     outdoorHumidity: opt(ent('sensor')),
+    tide: opt(ent('sensor')),
     indoor: list(indoorRoom),
     rate: opt(bool),
     pool: opt(ent('sensor')),

@@ -74,6 +74,7 @@
 | `sidebar.weather` | facultatif | Entité `weather`. Sa prévision journalière donne le minimum, le maximum et la pluie attendue du jour. |
 | `sidebar.sun` | facultatif | En général `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | facultatif | Capteurs qui remplacent les valeurs de l'entité météo. |
+| `sidebar.tide` | facultatif | Prochaine marée sous la météo (haute ou basse, heure, hauteur, coefficient) : le capteur « Marée actuelle » de l'intégration [Marées France](https://github.com/KipK/marees_france). |
 | `sidebar.indoor[]` | obligatoire, peut être vide | Jusqu'à deux pièces : `label`, `icon`, `tone` (`accent` ou `blue`), `temperature`, `humidity` facultatif. |
 | `sidebar.pool` | facultatif | Capteur de température de la piscine. |
 | `sidebar.rate` | facultatif | `true` : couleurs du tarif du jour et du lendemain sous les températures intérieures (il faut `energy.rate`). |

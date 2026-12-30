@@ -228,6 +228,8 @@ export const config: PaddockConfig = {
     sun: 'sun.sun',
     outdoorTemperature: 'sensor.outdoor_temperature',
     outdoorHumidity: 'sensor.outdoor_humidity',
+    // By the sea: the next tide
+    tide: 'sensor.harbour_current_tide',
     indoor: [
       { label: 'House', icon: 'home', tone: 'accent', temperature: 'sensor.living_room_temperature', humidity: 'sensor.living_room_humidity' },
       { label: 'Office', icon: 'desk', tone: 'blue', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity' },

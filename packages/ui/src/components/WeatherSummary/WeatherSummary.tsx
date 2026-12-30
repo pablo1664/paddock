@@ -10,10 +10,12 @@ export interface WeatherSummaryProps {
   detail: string
   /** Second line: lowest and highest of the day, expected rain */
   today?: { range: string; rain: string; wet: boolean }
+  /** Third line: the next tide */
+  tide?: { next: string; coefficient: string }
   onPress?: () => void
 }
 
-export function WeatherSummary({ title, link, icon, temperature, condition, detail, today, onPress }: WeatherSummaryProps) {
+export function WeatherSummary({ title, link, icon, temperature, condition, detail, today, tide, onPress }: WeatherSummaryProps) {
   return (
     <button className={styles.card} onClick={onPress}>
       <div className={styles.head}>
@@ -40,6 +42,15 @@ export function WeatherSummary({ title, link, icon, temperature, condition, deta
               {today.rain}
             </span>
           )}
+        </div>
+      )}
+      {tide && (
+        <div className={styles.today}>
+          <span className={styles.tide}>
+            <Icon name="waves" size={14} />
+            {tide.next}
+          </span>
+          <span>{tide.coefficient}</span>
         </div>
       )}
     </button>

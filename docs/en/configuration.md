@@ -74,6 +74,7 @@
 | `sidebar.weather` | optional | `weather` entity. Its daily forecast gives today's lowest, highest and expected rain. |
 | `sidebar.sun` | optional | Usually `sun.sun`. |
 | `sidebar.outdoorTemperature`, `outdoorHumidity` | optional | Sensors that replace the weather entity's values. |
+| `sidebar.tide` | optional | Next tide under the weather (high or low, time, height, coefficient): the "current tide" sensor of the [Marées France](https://github.com/KipK/marees_france) integration. |
 | `sidebar.indoor[]` | required, may be empty | Up to two rooms: `label`, `icon`, `tone` (`accent` or `blue`), `temperature`, optional `humidity`. |
 | `sidebar.pool` | optional | Pool temperature sensor. |
 | `sidebar.rate` | optional | `true`: today's and tomorrow's colour of the rate of the day under the indoor temperatures (needs `energy.rate`). |

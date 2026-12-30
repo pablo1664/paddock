@@ -539,6 +539,8 @@ export interface PaddockConfig {
     sun?: string
     outdoorTemperature?: string
     outdoorHumidity?: string
+    /** Next tide under the weather: the "current tide" sensor of the Marées France integration (`rising` or `falling`). */
+    tide?: string
     indoor: IndoorSensorConfig[]
     pool?: string
     /** true: today's and tomorrow's colour of the rate of the day under the indoor temperatures (needs `energy.rate`). */

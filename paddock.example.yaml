@@ -364,6 +364,7 @@ sidebar:
   sun: sun.sun
   outdoorTemperature: sensor.outdoor_temperature
   outdoorHumidity: sensor.outdoor_humidity
+  tide: sensor.harbour_current_tide
   indoor:
     - label: House
       icon: home

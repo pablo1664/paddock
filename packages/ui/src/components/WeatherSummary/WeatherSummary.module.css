@@ -81,7 +81,12 @@
   white-space: nowrap;
 }
 
-.rain {
+.today + .today {
+  margin-top: 4px;
+}
+
+.rain,
+.tide {
   display: flex;
   align-items: center;
   gap: 3px;
