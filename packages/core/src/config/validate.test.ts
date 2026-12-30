@@ -33,7 +33,16 @@ describe('validateConfig', () => {
       heating: { zones: [], actions: [{ entity: 'script.upstairs', name: 'Upstairs', icon: 'stairs' }] },
       tablets: { office: { homeActions: ['script.upstairs', 'script.typo'] } },
     }
-    expect(validateConfig(config)).toEqual([{ path: 'tablets.office.homeActions[1]', kind: 'reference', expected: 'entity of heating.actions', level: 'warning' }])
+    expect(validateConfig(config)).toEqual([{ path: 'tablets.office.homeActions[1]', kind: 'reference', expected: 'entity of heating.actions or home.actions', level: 'warning' }])
+  })
+
+  it('warns when a room names an opening or a cover that is not in the lists', () => {
+    const room = { name: 'Office', icon: 'desk', temperature: 'sensor.office', devices: [], openings: ['binary_sensor.window', 'binary_sensor.typo'], covers: ['living', 'typo'] }
+    const config = { ...minimal(), home: { ...minimal().home, status: { openings: [{ name: 'Window', entity: 'binary_sensor.window' }] }, rooms: [room] } }
+    expect(validateConfig(config)).toEqual([
+      { path: 'home.rooms[0].openings[1]', kind: 'reference', expected: 'entity of home.status.openings', level: 'warning' },
+      { path: 'home.rooms[0].covers[1]', kind: 'reference', expected: 'id of covers', level: 'warning' },
+    ])
   })
 
   it('reports a wrong type inside a list', () => {

@@ -72,6 +72,11 @@ const SHAPE: Shape = {
           target: opt(ent('sensor', 'input_number')),
           windows: opt(list(ent('binary_sensor'))),
           boost: opt(ent('timer')),
+          chart: opt(bool),
+          next: opt(obj({ entity: ent('sensor'), time: str, target: str })),
+          openings: opt(list(str)),
+          covers: opt(list(str)),
+          airAbove: opt(num),
           devices: list(obj({ name: str, icon: opt(str), entity: ent('climate'), active: opt(ent()), activeState: opt(str) })),
         }),
       ),
@@ -81,9 +86,12 @@ const SHAPE: Shape = {
         openings: list(obj({ name: str, entity: ent('binary_sensor'), rain: opt(bool), alertAfterMinutes: opt(num) })),
         alarm: opt(ent('alarm_control_panel')),
         doorbell: opt(bool),
+        coversClose: opt(ent('sensor')),
       }),
     ),
     gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num, place: opt(choice('card', 'quick')) })),
+    actions: opt(list(obj({ entity: ent('light', 'switch', 'input_boolean', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str, detail: opt(str) }))),
+    closeCovers: opt(bool),
     cinema: opt(
       obj({
         toggle: ent('input_boolean'),
@@ -340,11 +348,22 @@ function references(config: Record<string, unknown>, problems: ConfigProblem[]) 
     if (typeof cinema.light === 'string' && !ids.has(cinema.light)) missing('home.cinema.light', 'id of lighting.lights')
   }
   const heating = isRecord(config.heating) ? config.heating : {}
-  const actions = new Set((Array.isArray(heating.actions) ? heating.actions.filter(isRecord) : []).map((a) => a.entity))
+  const home = isRecord(config.home) ? config.home : {}
+  const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : [])
+  const actions = new Set([...records(heating.actions), ...records(home.actions)].map((a) => a.entity))
+  const openings = new Set(records(isRecord(home.status) ? home.status.openings : []).map((o) => o.entity))
+  const covers = new Set(records(config.covers).map((c) => c.id))
+  if (Array.isArray(home.rooms)) {
+    home.rooms.forEach((room, i) => {
+      if (!isRecord(room)) return
+      if (Array.isArray(room.openings)) room.openings.forEach((o, j) => openings.has(o) || missing(`home.rooms[${i}].openings[${j}]`, 'entity of home.status.openings'))
+      if (Array.isArray(room.covers)) room.covers.forEach((c, j) => covers.has(c) || missing(`home.rooms[${i}].covers[${j}]`, 'id of covers'))
+    })
+  }
   if (isRecord(config.tablets)) {
     for (const [name, tablet] of Object.entries(config.tablets)) {
       if (isRecord(tablet) && Array.isArray(tablet.homeActions)) {
-        tablet.homeActions.forEach((entity, i) => actions.has(entity) || missing(`tablets.${name}.homeActions[${i}]`, 'entity of heating.actions'))
+        tablet.homeActions.forEach((entity, i) => actions.has(entity) || missing(`tablets.${name}.homeActions[${i}]`, 'entity of heating.actions or home.actions'))
       }
     }
   }

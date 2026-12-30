@@ -10,7 +10,7 @@ export const useHistory = create<{ series: Partial<Record<HistoryRange, { at: nu
 
 const sensors = () => [config.sidebar.indoor[0]?.temperature, config.sidebar.indoor[1]?.temperature, config.sidebar.pool].filter((x): x is string => !!x)
 
-async function history(ids: string[], start: number): Promise<Series> {
+export async function history(ids: string[], start: number): Promise<Series> {
   type Point = { s: string; lu?: number; lc?: number }
   const r = await ha.command<Record<string, Point[]>>({
     type: 'history/history_during_period',

@@ -437,6 +437,16 @@ export interface HomeRoomConfig {
   windows?: string[]
   /** timer that runs during a boost of the room: the minutes left are shown. */
   boost?: string
+  /** true: the temperature of the last 24 hours as a curve, with its lowest and highest. */
+  chart?: boolean
+  /** Sensor that announces the next change of the temperature aimed for, and the names of its two attributes. */
+  next?: { entity: string; time: string; target: string }
+  /** Doors and windows of the room: entities of `home.status.openings`. */
+  openings?: string[]
+  /** Covers of the room: ids of `covers`. */
+  covers?: string[]
+  /** Advises airing above this humidity (%), when the air outside is drier (needs `humidity` and the outdoor sensors of `sidebar`). */
+  airAbove?: number
   devices: RoomDeviceConfig[]
 }
 
@@ -458,7 +468,12 @@ export interface HomeStatusConfig {
   alarm?: string
   /** true: when someone last rang or was seen at the doorbell (needs `cameras.doorbell`, and `person` on its camera). */
   doorbell?: boolean
+  /** Sensor of the time your automation closes the covers (e.g. sensor.sun_next_dusk): shown while some are open. */
+  coversClose?: string
 }
+
+/** A button of the Home page that is not about heating (a light, a fan…). */
+export type HomeActionConfig = Omit<HeatingActionConfig, 'home'>
 
 /** A button of the Heating page. */
 export interface HeatingActionConfig {
@@ -515,6 +530,10 @@ export interface PaddockConfig {
     /** Is everything closed, and is anything unusual: one read-only line under the tiles. */
     status?: HomeStatusConfig
     gate?: GateConfig
+    /** Buttons of the Home page: lights, switches, scripts… They come first in the row. */
+    actions?: HomeActionConfig[]
+    /** false: no "Close the shutters" button on the Home page (they close by themselves). */
+    closeCovers?: boolean
     cinema?: CinemaConfig
     alerts: AlertsConfig
   }

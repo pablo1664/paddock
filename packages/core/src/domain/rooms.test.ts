@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { HassEntity } from '../ha/types'
 import type { HomeRoomConfig } from '../config/schema'
-import { roomActivity, roomEntities, toHomeRoom } from './rooms'
+import type { Cover } from './covers'
+import { absoluteHumidity, roomActivity, roomEntities, roomNotes, shouldAir, toHomeRoom } from './rooms'
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) =>
   ({ entity_id, state, attributes, last_changed: '', last_updated: '' }) as HassEntity
@@ -92,5 +93,59 @@ describe('home rooms', () => {
       'sensor.living_room_temperature', 'sensor.living_room_target', 'binary_sensor.window',
       'climate.stove', 'climate.air_con', 'climate.radiator_1', 'climate.radiator_2',
     ])
+  })
+})
+
+describe('details of a room', () => {
+  const now = Date.parse('2026-11-21T17:00:00Z')
+  const next = { entity: 'sensor.plan', time: 'next_change', target: 'next_target' }
+  const plan = (attributes: Record<string, unknown>) => toHomeRoom({ ...living, next }, home(...base, entity('sensor.plan', '22.5', attributes)), now).next
+
+  it('reads the next change of temperature, and nothing when there is none, or a stale one', () => {
+    expect(plan({ next_change: '2026-11-21T19:00:00+01:00', next_target: 16 })).toEqual({ at: Date.parse('2026-11-21T18:00:00Z'), target: 16 })
+    expect(plan({ next_change: '2026-11-21T19:00:00+01:00', next_target: '16.5' })?.target).toBe(16.5)
+    expect(plan({ next_change: null, next_target: null })).toBeNull()
+    expect(plan({ next_change: '2026-11-21T19:00:00+01:00', next_target: null })).toBeNull()
+    expect(plan({ next_change: '2026-11-21T17:00:00+01:00', next_target: 16 })).toBeNull()
+    expect(toHomeRoom(living, home(...base), now).next).toBeNull()
+    expect(roomEntities({ ...living, next })).toContain('sensor.plan')
+  })
+
+  it('advises airing a damp room only when the air outside holds clearly less water', () => {
+    expect(absoluteHumidity(20, 50)).toBeCloseTo(8.6, 1)
+    expect(shouldAir(65, { temperature: 19.8, humidity: 68 }, { temperature: 12.5, humidity: 81 })).toBe(true)
+    // as damp in %, but warm rain: opening would bring water in
+    expect(shouldAir(65, { temperature: 19.8, humidity: 68 }, { temperature: 18, humidity: 95 })).toBe(false)
+    expect(shouldAir(65, { temperature: 20, humidity: 58 }, { temperature: 5, humidity: 60 })).toBe(false)
+    expect(shouldAir(undefined, { temperature: 20, humidity: 80 }, { temperature: 5, humidity: 60 })).toBe(false)
+    expect(shouldAir(65, { temperature: 20, humidity: 80 }, { temperature: null, humidity: 60 })).toBe(false)
+  })
+
+  const cover = (position: number, available = true) => ({ id: 'c', entity: 'cover.c', name: 'C', group: 'G', position, available, moving: null }) as Cover
+  const quiet = { boostMinutes: null, windowOpen: false, next: null }
+  const at = { at: now + 3600e3, target: 16 }
+  const kinds = (...a: Parameters<typeof roomNotes>) => roomNotes(...a).map((n) => n.kind)
+
+  it('keeps the two notes that matter most, the next change first', () => {
+    const closed = { open: [], silent: [] }
+    const open = { open: [{ name: 'Roof window', minutes: 3, rain: true, forgotten: false }], silent: [] }
+    expect(kinds({ ...quiet, next: at }, { openings: closed, covers: [cover(100)] })).toEqual(['next', 'covers'])
+    expect(kinds(quiet, { openings: closed, covers: [cover(100)] })).toEqual(['covers', 'closed'])
+    expect(kinds({ ...quiet, next: at }, { openings: open, covers: [cover(100)] })).toEqual(['next', 'open'])
+    expect(kinds({ ...quiet, next: at }, { openings: closed, covers: [cover(0)], air: true })).toEqual(['next', 'air'])
+    expect(kinds({ ...quiet, next: at, boostMinutes: 42 }, { openings: open, covers: [] })).toEqual(['boost', 'open'])
+  })
+
+  it('does not advise airing with a window open, nor say closed when a sensor is silent', () => {
+    const open = { open: [{ name: 'Roof window', minutes: 3, rain: true, forgotten: false }], silent: [] }
+    expect(kinds(quiet, { openings: open, covers: [], air: true })).toEqual(['open'])
+    expect(kinds({ ...quiet, windowOpen: true }, { covers: [], air: true })).toEqual(['window'])
+    expect(roomNotes(quiet, { openings: { open: [], silent: ['Door'] }, covers: [] })).toEqual([{ kind: 'silent', names: ['Door'] }])
+    expect(roomNotes(quiet, { covers: [] })).toEqual([])
+  })
+
+  it('counts the covers that are open, and those that do not answer apart', () => {
+    expect(roomNotes(quiet, { covers: [cover(100), cover(0), cover(50, false)] })).toEqual([{ kind: 'covers', open: 1, total: 2 }])
+    expect(roomNotes(quiet, { covers: [cover(50, false)] })).toEqual([])
   })
 })

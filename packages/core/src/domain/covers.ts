@@ -43,6 +43,13 @@ export function coverGroups<T extends { group: string }>(covers: T[]): { name: s
   return groups
 }
 
+/** When the open covers close by themselves today (`sensor` gives the time); null when nothing is open or it is for another day. */
+export function closingTime(covers: Cover[], sensor: HassEntity | undefined, now: number): number | null {
+  if (!isAvailable(sensor) || !covers.some((c) => c.available && isOpen(c))) return null
+  const at = Date.parse(sensor!.state)
+  return at > now && new Date(at).toDateString() === new Date(now).toDateString() ? at : null
+}
+
 /** Covers that "open / close all" may move: every one except the windows that open (window: true). */
 export function bulkCovers<T extends { window?: boolean }>(covers: T[]): T[] {
   return covers.filter((c) => !c.window)

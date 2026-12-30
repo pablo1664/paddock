@@ -1,5 +1,7 @@
 import type { HomeRoomConfig, RoomDeviceConfig } from '../config/schema'
 import { isAvailable, numericState, type HassEntity } from '../ha/types'
+import { isOpen, type Cover } from './covers'
+import type { Openings } from './status'
 
 /** What a heater or an air conditioner is doing now. `running`: on, but neither heating nor cooling (drying, only blowing). */
 export type RoomActivity = 'heating' | 'cooling' | 'running' | 'idle'
@@ -22,6 +24,8 @@ export interface HomeRoom {
   windowOpen: boolean
   /** Minutes left of the boost under way; null without one. */
   boostMinutes: number | null
+  /** Next change of the temperature aimed for; null when none is announced. */
+  next: { at: number; target: number } | null
   /** None of the room's devices answers. */
   offline: boolean
 }
@@ -53,13 +57,20 @@ export function roomActivity(cfg: RoomDeviceConfig, climate: HassEntity | undefi
 
 /** Entities a room reads, in the order `toHomeRoom` expects from `find`. */
 export const roomEntities = (cfg: HomeRoomConfig): string[] =>
-  [cfg.temperature, cfg.humidity, cfg.target, cfg.boost, ...(cfg.windows ?? []), ...cfg.devices.flatMap((d) => [d.entity, d.active])].filter((id): id is string => !!id)
+  [cfg.temperature, cfg.humidity, cfg.target, cfg.boost, cfg.next?.entity, ...(cfg.windows ?? []), ...cfg.devices.flatMap((d) => [d.entity, d.active])].filter((id): id is string => !!id)
 
 /** A running timer gives the time it ends. The last minute reads 1, never 0. */
 function minutesLeft(timer: HassEntity | undefined, now: number): number | null {
   if (timer?.state !== 'active') return null
   const left = Date.parse(timer.attributes.finishes_at) - now
   return left > 0 ? Math.max(1, Math.floor(left / 60000)) : null
+}
+
+function nextChange(cfg: HomeRoomConfig['next'], e: HassEntity | undefined, now: number): HomeRoom['next'] {
+  if (!cfg || !isAvailable(e)) return null
+  const at = Date.parse(e!.attributes[cfg.time])
+  const target = parseFloat(e!.attributes[cfg.target])
+  return at > now && !Number.isNaN(target) ? { at, target } : null
 }
 
 export function toHomeRoom(cfg: HomeRoomConfig, find: (entity: string) => HassEntity | undefined, now = 0): HomeRoom {
@@ -77,6 +88,60 @@ export function toHomeRoom(cfg: HomeRoomConfig, find: (entity: string) => HassEn
     target: aims && cfg.target ? numericState(find(cfg.target)) : null,
     windowOpen: (cfg.windows ?? []).some((w) => find(w)?.state === 'on'),
     boostMinutes: cfg.boost ? minutesLeft(find(cfg.boost), now) : null,
+    next: nextChange(cfg.next, cfg.next && find(cfg.next.entity), now),
     offline: cfg.devices.length > 0 && cfg.devices.every((d) => !isAvailable(find(d.entity))),
   }
+}
+
+// ---------- details: the right-hand half of a room's tile ----------
+
+interface Air {
+  temperature: number | null
+  humidity: number | null
+}
+
+/** Water held by the air, in g/m³ (Magnus formula). */
+export function absoluteHumidity(celsius: number, relative: number): number {
+  const vapour = (relative / 100) * 6.112 * Math.exp((17.62 * celsius) / (243.12 + celsius))
+  return (216.7 * vapour) / (273.15 + celsius)
+}
+
+/** Opening a window only dries a room when the air outside holds less water: 1 g/m³ less, or it is not worth it. */
+export function shouldAir(above: number | undefined, inside: Air, outside: Air): boolean {
+  if (above === undefined || inside.humidity === null || inside.humidity < above) return false
+  if (inside.temperature === null || outside.temperature === null || outside.humidity === null) return false
+  return absoluteHumidity(outside.temperature, outside.humidity) <= absoluteHumidity(inside.temperature, inside.humidity) - 1
+}
+
+export type RoomNote =
+  | { kind: 'boost'; minutes: number }
+  | { kind: 'open'; names: string[] }
+  /** A window is open, without knowing which. */
+  | { kind: 'window' }
+  | { kind: 'silent'; names: string[] }
+  | { kind: 'air' }
+  | { kind: 'next'; at: number; target: number }
+  | { kind: 'covers'; open: number; total: number }
+  | { kind: 'closed' }
+
+const NOTES = 2
+
+/** What is worth saying about a room, two notes at most: what matters most is kept, the next change is said first. */
+export function roomNotes(room: Pick<HomeRoom, 'boostMinutes' | 'windowOpen' | 'next'>, around: { openings?: Openings; covers: Cover[]; air?: boolean }): RoomNote[] {
+  const { openings, air } = around
+  const names = openings?.open.map((o) => o.name) ?? []
+  const silent = openings?.silent ?? []
+  const covers = around.covers.filter((c) => c.available)
+  const open = names.length > 0 || room.windowOpen
+
+  const notes: RoomNote[] = []
+  if (room.boostMinutes !== null) notes.push({ kind: 'boost', minutes: room.boostMinutes })
+  if (names.length) notes.push({ kind: 'open', names })
+  else if (room.windowOpen) notes.push({ kind: 'window' })
+  if (silent.length) notes.push({ kind: 'silent', names: silent })
+  if (air && !open) notes.push({ kind: 'air' })
+  if (room.next) notes.push({ kind: 'next', ...room.next })
+  if (covers.length) notes.push({ kind: 'covers', open: covers.filter(isOpen).length, total: covers.length })
+  if (openings && !open && !silent.length) notes.push({ kind: 'closed' })
+  return notes.slice(0, NOTES).sort((a, b) => Number(b.kind === 'next') - Number(a.kind === 'next'))
 }

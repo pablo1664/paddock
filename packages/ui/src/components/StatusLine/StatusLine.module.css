@@ -111,3 +111,7 @@
 :global([data-pd-layout='phone']) .label {
   font-size: 13px;
 }
+
+:global([data-pd-layout='phone']) .item:not(.wide) .value {
+  font-size: 15px;
+}

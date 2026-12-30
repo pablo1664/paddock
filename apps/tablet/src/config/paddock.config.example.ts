@@ -35,7 +35,19 @@ export const config: PaddockConfig = {
           { name: 'Radiator', entity: 'climate.living_room_radiator', active: 'binary_sensor.boiler_running' },
         ],
       },
-      { name: 'Office', icon: 'desk', temperature: 'sensor.office_temperature', humidity: 'sensor.office_humidity', devices: [{ name: 'Air con', icon: 'mode_fan', entity: 'climate.office' }] },
+      {
+        name: 'Office',
+        icon: 'desk',
+        temperature: 'sensor.office_temperature',
+        humidity: 'sensor.office_humidity',
+        // The right-hand half of the tile: last 24 hours, next setpoint, window, shutter, when to air
+        chart: true,
+        next: { entity: 'sensor.office_setpoint', time: 'next_change', target: 'next_setpoint' },
+        openings: ['binary_sensor.office_window'],
+        covers: ['bedroom'],
+        airAbove: 65,
+        devices: [{ name: 'Air con', icon: 'mode_fan', entity: 'climate.office' }],
+      },
     ],
     // One read-only line: doors and windows, covers, alarm, last visit, electricity (`energy.power`, `energy.cost`)
     status: {
@@ -45,7 +57,11 @@ export const config: PaddockConfig = {
       ],
       alarm: 'alarm_control_panel.home',
       doorbell: true,
+      // When an automation closes the shutters
+      coversClose: 'sensor.sun_next_dusk',
     },
+    // Buttons of the Home page, first in the row
+    actions: [{ entity: 'light.terrace', name: 'Terrace', icon: 'deck' }],
     gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10, place: 'card' },
     cinema: {
       toggle: 'input_boolean.cinema_mode',

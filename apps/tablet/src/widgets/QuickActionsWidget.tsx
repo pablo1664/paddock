@@ -1,5 +1,5 @@
 import { QuickAction } from '@paddock/ui'
-import { bulkCovers, countLit, isOpen, pauseCall } from '@paddock/core'
+import { bulkCovers, countLit, isOpen, pauseCall, type HeatingAction, type HomeActionConfig } from '@paddock/core'
 import { config } from '../config'
 import { ha } from '../ha'
 import { t } from '../i18n'
@@ -9,13 +9,25 @@ import { useEntity } from '../stores/hass.store'
 import { createHold } from '../stores/hold'
 import { useLightList, useLights } from '../stores/lights.store'
 import { useMusicPlayer } from '../stores/music.store'
-import { useHeatingActions } from '../stores/heating.store'
+import { heating, useHeatingActions, useStarted } from '../stores/heating.store'
 import { GateQuickWidget } from './GateQuickWidget'
 import { HeatingActionWidget } from './HeatingWidgets'
 
 /** Heating buttons flagged `home: true`: they fill the free places of the row (4 in all). */
 const GATE = config.home.gate?.place === 'quick'
 const HEATING = (config.heating?.actions ?? []).filter((a) => a.home)
+
+/** Buttons of `home.actions`: always there, before the others. */
+const ACTIONS = config.home.actions ?? []
+const CLOSE_COVERS = config.home.closeCovers !== false
+
+/** A light, a switch, a script… of `home.actions`. */
+function HomeAction({ cfg, action }: { cfg: HomeActionConfig; action: HeatingAction }) {
+  const started = useStarted(cfg.entity)
+  const plain = action.kind === 'toggle' ? t(action.active ? 'quick.on' : 'quick.off') : t(action.active ? 'heating.running' : 'heating.run')
+  const detail = !action.available ? t('heating.unavailable') : started ? t('heating.started') : (cfg.detail ?? plain)
+  return <QuickAction icon={cfg.icon} label={cfg.name} detail={detail} state={started ? 'done' : action.active ? 'active' : 'idle'} onPress={() => action.available && heating.press(cfg, action)} />
+}
 
 /** Green "done" check for 1.8 s after a press. */
 const done = createHold<boolean>()
@@ -48,10 +60,14 @@ export function QuickActionsWidget() {
   // nothing it could turn off: no lights, no cinema, no music
   const canTurnOff = lights.length > 0 || !!config.home.cinema || !!config.music
   const heatingActions = useHeatingActions(HEATING)
-  const free = 4 - (canTurnOff ? 1 : 0) - 1 - (GATE ? 1 : 0) - (cine ? 1 : 0)
+  const homeActions = useHeatingActions(ACTIONS)
+  const free = 4 - ACTIONS.length - (canTurnOff ? 1 : 0) - (CLOSE_COVERS ? 1 : 0) - (GATE ? 1 : 0) - (cine ? 1 : 0)
 
   return (
     <>
+      {ACTIONS.map((a, i) => (
+        <HomeAction key={a.entity} cfg={a} action={homeActions[i]} />
+      ))}
       {canTurnOff && (
         <QuickAction
           icon="power_settings_new"
@@ -61,16 +77,18 @@ export function QuickActionsWidget() {
           onPress={allOff}
         />
       )}
-      <QuickAction
-        icon="blinds_closed"
-        label={t('quick.closeCovers')}
-        detail={coversDone ? t('quick.done') : openCovers ? t('quick.coversOpen', { n: openCovers }) : t('quick.allClosed')}
-        state={coversDone ? 'done' : openCovers ? 'ready' : 'quiet'}
-        onPress={() => {
-          moveCovers(covers, 'down')
-          done.hold('covers', true, 1800)
-        }}
-      />
+      {CLOSE_COVERS && (
+        <QuickAction
+          icon="blinds_closed"
+          label={t('quick.closeCovers')}
+          detail={coversDone ? t('quick.done') : openCovers ? t('quick.coversOpen', { n: openCovers }) : t('quick.allClosed')}
+          state={coversDone ? 'done' : openCovers ? 'ready' : 'quiet'}
+          onPress={() => {
+            moveCovers(covers, 'down')
+            done.hold('covers', true, 1800)
+          }}
+        />
+      )}
       {GATE && <GateQuickWidget />}
       {cine && (
         <QuickAction

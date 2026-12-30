@@ -34,6 +34,16 @@ home:
       icon: desk
       temperature: sensor.office_temperature
       humidity: sensor.office_humidity
+      chart: true
+      next:
+        entity: sensor.office_setpoint
+        time: next_change
+        target: next_setpoint
+      openings:
+        - binary_sensor.office_window
+      covers:
+        - bedroom
+      airAbove: 65
       devices:
         - name: Air con
           icon: mode_fan
@@ -48,6 +58,11 @@ home:
         rain: true
     alarm: alarm_control_panel.home
     doorbell: true
+    coversClose: sensor.sun_next_dusk
+  actions:
+    - entity: light.terrace
+      name: Terrace
+      icon: deck
   gate:
     entity: cover.garage_door
     name: Garage door

@@ -1,5 +1,5 @@
 import { StatusLine, type StatusItem } from '@paddock/ui'
-import { alarmPanelState, isOpen, livePower, numericState, ratePeriod, type AlarmPanelState, type Cover, type HassEntity, type Openings, type RatePeriod, type Visit } from '@paddock/core'
+import { alarmPanelState, closingTime, isOpen, livePower, numericState, ratePeriod, type AlarmPanelState, type Cover, type HassEntity, type Openings, type RatePeriod, type Visit } from '@paddock/core'
 import { config } from '../config'
 import { useShallow } from 'zustand/react/shallow'
 import { decimal, formatMoney, formatTime, formatWeekday, t } from '../i18n'
@@ -36,11 +36,12 @@ function openingsItem({ open, silent }: Openings): StatusItem {
   return { ...base, icon: 'door_open', label, value: open.map((o) => o.name).join(', '), tone: 'notice' }
 }
 
-function coversItem(covers: Cover[]): StatusItem {
+function coversItem(covers: Cover[], closing: number | null): StatusItem {
   const open = covers.filter((c) => c.available && isOpen(c)).length
   const offline = covers.filter((c) => !c.available).length
-  const value = open ? t('status.coversOpen', { n: open }) : offline ? t('status.coversOffline', { n: offline }) : t('status.coversClosed')
-  return { id: 'covers', icon: 'blinds', label: t('tab.covers'), value, tone: !open && offline ? 'notice' : 'neutral', onPress: () => useUi.getState().go('covers') }
+  const label = closing ? t('status.coversCount', { n: open }) : t('tab.covers')
+  const value = closing ? t('status.coversClose', { time: formatTime(new Date(closing)) }) : open ? t('status.coversOpen', { n: open }) : offline ? t('status.coversOffline', { n: offline }) : t('status.coversClosed')
+  return { id: 'covers', icon: 'blinds', label, value, tone: !open && offline ? 'notice' : 'neutral', onPress: () => useUi.getState().go('covers') }
 }
 
 /** "14:12", "Yesterday 14:12", "Mon. 14:12" */
@@ -90,6 +91,7 @@ export function StatusWidget() {
   const openings = useAllOpenings()
   const covers = useCoverList()
   const alarm = useEntity(cfg?.alarm)
+  const closing = useEntity(cfg?.coversClose)
   const power = useEntity(config.energy?.power)
   const rate = useHass(useShallow((s) => RATE_IDS.map((id) => s.entities[id])))
   const now = useMinute() * 60000
@@ -100,7 +102,7 @@ export function StatusWidget() {
 
   const items: StatusItem[] = []
   if (cfg.openings.length || config.home.gate) items.push(openingsItem(openings))
-  if (covers.length) items.push(coversItem(covers))
+  if (covers.length) items.push(coversItem(covers, closingTime(covers, closing, now)))
   if (cfg.alarm) {
     const state = alarmPanelState(alarm)
     items.push({ id: 'alarm', icon: state === 'disarmed' ? 'shield' : 'shield_lock', label: t('status.alarm'), value: t(`status.alarm.${state}`), tone: ALARM_TONES[state] })

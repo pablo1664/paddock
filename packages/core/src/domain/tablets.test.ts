@@ -28,4 +28,11 @@ describe('configForTablet', () => {
     expect(own.heating!.actions).toHaveLength(3)
     expect(base.heating!.actions[0].home).toBe(true)
   })
+
+  it('keeps only the buttons of `home.actions` that the tablet names', () => {
+    const home = { alerts: { batteries: [], batteryLow: 10 }, actions: [action('light.terrace'), action('switch.ceiling')] }
+    const wanted = (homeActions: string[]) => configForTablet({ ...base, home, tablets: { hall: { homeActions } } }, 'hall').home.actions!.map((a) => a.entity)
+    expect(wanted(['switch.ceiling', 'light.terrace'])).toEqual(['switch.ceiling', 'light.terrace'])
+    expect(wanted(['input_boolean.boost'])).toEqual([])
+  })
 })
