@@ -24,6 +24,8 @@ export interface RoomTileProps {
   target?: string
   /** "Window open", when one is. */
   window?: string
+  /** "Boost · 42 min", while one runs. */
+  boost?: string
   onPress?: () => void
 }
 
@@ -39,10 +41,20 @@ export function RoomTile(p: RoomTileProps) {
           <Icon name={p.icon} size={24} filled={warm || cool} />
         </span>
         <span className={styles.name}>{p.name}</span>
-        {p.window && (
-          <span className={styles.window}>
-            <Icon name="window" size={18} />
-            {p.window}
+        {(p.boost || p.window) && (
+          <span className={styles.badges}>
+            {p.boost && (
+              <span className={`${styles.badge} ${styles.boost}`}>
+                <Icon name="bolt" size={18} filled />
+                {p.boost}
+              </span>
+            )}
+            {p.window && (
+              <span className={`${styles.badge} ${styles.window}`}>
+                <Icon name="window" size={18} />
+                {p.window}
+              </span>
+            )}
           </span>
         )}
       </span>

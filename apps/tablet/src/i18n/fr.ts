@@ -130,6 +130,7 @@ export const fr = {
   'rooms.offline': 'Hors ligne',
   'rooms.cooling': 'froid',
   'rooms.target': 'vers {n}°',
+  'rooms.boost': 'Forçage · {n} min',
   'rooms.windowOpen': 'Fenêtre ouverte',
   'status.openings': 'Portes et fenêtres',
   'status.allClosed': 'Tout est fermé',

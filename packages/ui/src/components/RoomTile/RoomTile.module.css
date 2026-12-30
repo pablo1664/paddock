@@ -73,14 +73,29 @@
   white-space: nowrap;
 }
 
-.window {
+/* one above the other: side by side they would hide the name on a phone */
+.badges {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.badge {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
+}
+
+.window {
   color: var(--pd-blue-text);
+}
+
+.boost {
+  color: var(--pd-accent-text);
 }
 
 .readout {

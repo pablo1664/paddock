@@ -131,6 +131,7 @@ export const en: Record<MessageKey, string> = {
   'rooms.offline': 'Offline',
   'rooms.cooling': 'cooling',
   'rooms.target': 'to {n}°',
+  'rooms.boost': 'Boost · {n} min',
   'rooms.windowOpen': 'Window open',
   'status.openings': 'Doors and windows',
   'status.allClosed': 'All closed',

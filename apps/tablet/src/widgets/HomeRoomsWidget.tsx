@@ -26,6 +26,7 @@ function Room({ cfg, room }: { cfg: HomeRoomConfig; room: HomeRoom }) {
       idle={room.offline ? t('rooms.offline') : cfg.devices.length ? t('rooms.idle') : ''}
       target={room.target === null ? undefined : t('rooms.target', { n: decimal(room.target) })}
       window={room.windowOpen ? t('rooms.windowOpen') : undefined}
+      boost={room.boostMinutes === null ? undefined : t('rooms.boost', { n: room.boostMinutes })}
       onPress={config.heating?.zones.length ? () => useUi.getState().go('heating') : undefined}
     />
   )

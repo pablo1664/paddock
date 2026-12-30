@@ -74,6 +74,19 @@ describe('home rooms', () => {
     expect(toHomeRoom({ ...living, devices: [] }, home(...base)).offline).toBe(false)
   })
 
+  it('tells the minutes left of a boost, only while its timer runs', () => {
+    const now = Date.parse('2026-11-21T10:00:00Z')
+    const left = (state: string, attributes = {}) => toHomeRoom({ ...living, boost: 'timer.boost' }, home(...base, entity('timer.boost', state, attributes)), now).boostMinutes
+    expect(left('active', { finishes_at: '2026-11-21T10:42:30+00:00' })).toBe(42)
+    expect(left('active', { finishes_at: '2026-11-21T10:00:20+00:00' })).toBe(1)
+    expect(left('active', { finishes_at: '2026-11-21T09:59:00+00:00' })).toBeNull()
+    expect(left('active')).toBeNull()
+    expect(left('idle', { finishes_at: '2026-11-21T10:42:30+00:00' })).toBeNull()
+    expect(left('unavailable')).toBeNull()
+    expect(toHomeRoom(living, home(...base), now).boostMinutes).toBeNull()
+    expect(roomEntities({ ...living, boost: 'timer.boost' })).toContain('timer.boost')
+  })
+
   it('reads every entity it needs, and no empty one', () => {
     expect(roomEntities(living)).toEqual([
       'sensor.living_room_temperature', 'sensor.living_room_target', 'binary_sensor.window',

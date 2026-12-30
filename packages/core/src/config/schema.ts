@@ -430,6 +430,8 @@ export interface HomeRoomConfig {
   target?: string
   /** Window and door sensors: "Window open" when one is open. */
   windows?: string[]
+  /** timer that runs during a boost of the room: the minutes left are shown. */
+  boost?: string
   devices: RoomDeviceConfig[]
 }
 

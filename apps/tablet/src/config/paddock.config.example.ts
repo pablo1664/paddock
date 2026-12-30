@@ -28,6 +28,7 @@ export const config: PaddockConfig = {
         temperature: 'sensor.living_room_temperature',
         target: 'sensor.stove_setpoint',
         windows: ['binary_sensor.living_room_window'],
+        boost: 'timer.living_room_boost',
         devices: [
           { name: 'Stove', icon: 'fireplace', entity: 'climate.stove' },
           // This radiator never says it heats: a sensor does

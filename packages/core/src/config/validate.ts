@@ -71,6 +71,7 @@ const SHAPE: Shape = {
           humidity: opt(ent('sensor')),
           target: opt(ent('sensor', 'input_number')),
           windows: opt(list(ent('binary_sensor'))),
+          boost: opt(ent('timer')),
           devices: list(obj({ name: str, icon: opt(str), entity: ent('climate'), active: opt(ent()), activeState: opt(str) })),
         }),
       ),
