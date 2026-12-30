@@ -62,7 +62,8 @@ class Automations:
         self._home = 0
         # sensors that start an automation: their last real state (on / off), and the delays that are running
         self._sensor_state: dict[str, str] = {}
-        self._pending: dict[str, CALLBACK_TYPE] = {}
+        # each delay with the trigger it was started for
+        self._pending: dict[str, tuple[CALLBACK_TYPE, dict[str, Any]]] = {}
 
     async def async_start(self) -> None:
         data = await self._store.async_load()
@@ -71,10 +72,16 @@ class Automations:
 
     @callback
     def async_stop(self) -> None:
-        for cancel in [*self._timers, *self._pending.values()]:
+        self._stop_timers()
+        for cancel, _trigger in self._pending.values():
+            cancel()
+        self._pending = {}
+
+    @callback
+    def _stop_timers(self) -> None:
+        for cancel in self._timers:
             cancel()
         self._timers = []
-        self._pending = {}
 
     async def _config(self) -> dict[str, Any]:
         """paddock.yaml as it is now; no settings (or a broken file) means nothing is allowed."""
@@ -177,8 +184,15 @@ class Automations:
 
     async def _schedule(self) -> None:
         """Set every timer again from the current list (cheap: a home has a handful of automations)."""
-        self.async_stop()
+        # read first: nothing below waits, so two saves at the same time cannot both add their timers
         config = await self._config()
+        self._stop_timers()
+        # a delay that is running goes on, unless its own automation was deleted, switched off or given another trigger
+        kept = {i["id"]: i["trigger"] for i in self.items if i["enabled"]}
+        for identifier, (cancel, trigger) in list(self._pending.items()):
+            if kept.get(identifier) != trigger:
+                cancel()
+                del self._pending[identifier]
         self._people = people(config)
         self._home = self._count_home()
 
@@ -263,12 +277,13 @@ class Automations:
             if trigger["type"] != "sensor" or trigger["entity"] != entity:
                 continue
             # the sensor moved: a delay that was waiting for the other state to last is over
-            if (cancel := self._pending.pop(item["id"], None)) is not None:
-                cancel()
+            if (pending := self._pending.pop(item["id"], None)) is not None:
+                pending[0]()
             if trigger["event"] != happened:
                 continue
             if trigger.get("for"):
-                self._pending[item["id"]] = async_call_later(self.hass, trigger["for"] * 60, self._after_delay(item["id"], entity, happened))
+                cancel = async_call_later(self.hass, trigger["for"] * 60, self._after_delay(item["id"], entity, happened))
+                self._pending[item["id"]] = (cancel, trigger)
             else:
                 self.hass.async_create_task(self._triggered(item))
 

@@ -1,6 +1,7 @@
 """The integration inside a real (test) Home Assistant: storage, timers, websocket commands."""
 
-from datetime import datetime
+import asyncio
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -526,3 +527,49 @@ async def test_on_wednesdays_the_office_is_heated_from_half_past_six(hass, hass_
             assert len(modes) == expected, moment
     assert modes[0].data == {"entity_id": "climate.office", "hvac_mode": "heat"}
     assert presets[0].data == {"entity_id": "climate.office", "preset_mode": "comfort"}
+
+
+NOBODY = {"name": "Nobody for five minutes", "trigger": {"type": "sensor", "entity": ROOM, "event": "off", "for": 5}, "actions": [{"entity": "light.living_room", "do": "off"}]}
+
+
+@pytest.mark.parametrize(
+    ("change", "runs"),
+    [
+        ("another automation", 1),
+        ("its name", 1),
+        ("its delay", 0),
+        ("switched off", 0),
+        ("deleted", 0),
+    ],
+)
+async def test_a_running_delay_survives_a_save_unless_its_own_automation_changed(hass, hass_ws_client, sensors, change, runs):
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    saved = (await save(client, NOBODY))["result"]
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(ROOM, "off")
+    await hass.async_block_till_done()
+
+    if change == "deleted":
+        await client.send_json_auto_id({"type": "paddock/automations/delete", "automation": saved["id"]})
+        assert (await client.receive_json())["success"]
+    else:
+        item = {
+            "another automation": PUMP,
+            "its name": {**saved, "name": "Empty room"},
+            "its delay": {**saved, "trigger": {**saved["trigger"], "for": 30}},
+            "switched off": {**saved, "enabled": False},
+        }[change]
+        assert (await save(client, item))["success"]
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=6))
+    await hass.async_block_till_done()
+    assert len(off) == runs
+
+
+async def test_two_saves_at_the_same_time_set_each_timer_once(hass, paddock):
+    automations = hass.data["paddock"]["automations"]
+    await asyncio.gather(automations.async_save(PUMP), automations.async_save({**PUMP, "name": "Second pump"}))
+    # a start and an end for each of the two
+    assert len(automations._timers) == 4
